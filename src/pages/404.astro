@@ -1,0 +1,23 @@
+---
+import Kilode from "../layouts/Kilode.astro";
+---
+<Kilode title="Not found - Kilode News" description="Page not found.">
+  <div class="wrap"><div class="page" style="text-align:center;padding:70px 0 80px">
+    <div style="font-family:var(--sans);font-weight:800;font-size:110px;line-height:1;color:var(--accent);letter-spacing:-.04em">?</div>
+    <h1 style="margin-top:6px">This page isn't here</h1>
+    <p class="lede" style="margin:0 auto 26px">The link may be old or the story may have moved. Search for what you were after, or head back to the front page.</p>
+    <form class="search-big" role="search" onsubmit="return false" style="max-width:520px;margin:0 auto 26px">
+      <input id="nfq" type="search" placeholder="Search Kilode News" autocomplete="off" />
+    </form>
+    <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap">
+      <a href="/" class="chip">Front page</a>
+      <a href="/section/news/" class="chip">News</a>
+      <a href="/section/world/" class="chip">World</a>
+      <a href="/section/church/" class="chip">Church</a>
+    </div>
+  </div></div>
+  <script is:inline>
+    (function(){var i=document.getElementById('nfq');if(!i)return;
+      i.addEventListener('keydown',function(e){if(e.key==='Enter'){var v=i.value.trim();if(v)location.href='/search/?q='+encodeURIComponent(v);}});})();
+  </script>
+</Kilode>

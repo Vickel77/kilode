@@ -1,0 +1,56 @@
+---
+import Kilode from "../../layouts/Kilode.astro";
+import StoryCard from "../../components/StoryCard.astro";
+import Ad from "../../components/Ad.astro";
+import { bySection, leadOf, catsIn, BYLINE, slugify } from "../../lib/content.js";
+import { SECTIONS, SECTION_BY_ID } from "../../lib/sections.js";
+
+export function getStaticPaths() {
+  return SECTIONS.map((s) => ({ params: { section: s.id } }));
+}
+
+const { section } = Astro.params;
+const sec = SECTION_BY_ID[section];
+const name = sec.name;
+const isChurch = sec.gold;
+const lead = await leadOf(section);
+const rest = (await bySection(section)).filter((s) => s.id !== lead?.id);
+const cats = await catsIn(section);
+---
+<Kilode title={`${name} - Kilode News`} description={sec.intro} active={section}>
+  <div class="wrap">
+    <Ad slot="leaderboard" label="Leaderboard ad" size="970 x 90" />
+    <section class={`page${isChurch ? " church" : ""}`} style="padding-bottom:24px">
+      <span class={`eyebrow${isChurch ? " g" : ""}`}>{name}</span>
+      <h1 style="margin-top:10px">{name}</h1>
+      <p class="lede">{sec.intro}</p>
+      <div class="chips">
+        <a href={`/section/${section}/`} class="chip on">All</a>
+        {cats.map((c) => (
+          <a href={`/topic/${section}/${slugify(c)}/`} class="chip">{c}</a>
+        ))}
+      </div>
+    </section>
+  </div>
+
+  {lead && (
+    <section class="feature">
+      <a href={`/story/${lead.id}/`} class="feature-media"><div class={`feature-img ${lead.p || "p1"}`}></div></a>
+      <div class="feature-txt">
+        <span class={`eyebrow${isChurch ? " g" : ""}`}>Featured &middot; {lead.cat}</span>
+        <h2 class="feature-hed"><a href={`/story/${lead.id}/`}>{lead.hed}</a></h2>
+        <p class="feature-dek">{lead.dek}</p>
+        <span class="byline">By {BYLINE} &middot; <time>{lead.date}</time> &middot; {lead.read || "5 min"} read</span>
+      </div>
+    </section>
+  )}
+
+  <div class="wrap">
+    <section class={`section${isChurch ? " church" : ""}`} style="padding-top:44px">
+      <div class="section-head"><h2>Latest in {name}</h2><span class="rule"></span></div>
+      <div class="grid">
+        {rest.map((s) => <StoryCard story={s} />)}
+      </div>
+    </section>
+  </div>
+</Kilode>

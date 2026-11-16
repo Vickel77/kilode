@@ -1,0 +1,124 @@
+---
+// ============================================================================
+// THE REEL
+// ----------------------------------------------------------------------------
+// A row of portrait (10:16) tiles at the top of the home page, one per
+// section, in that section's colour (set in src/lib/sections.js). Tapping a
+// tile opens a full-screen player with the section's lead story and the next
+// two, story-style: progress bars, tap left or right, hold to pause, swipe to
+// change section. Sections with no stories are skipped.
+// ============================================================================
+import { SECTIONS } from "../lib/sections.js";
+import { bySection, leadOf } from "../lib/content.js";
+
+const DEFAULT_COLOR = "#8A2B1E";
+const reel = [];
+for (const sec of SECTIONS) {
+  const lead = await leadOf(sec.id);
+  const rest = (await bySection(sec.id)).filter((s) => s.id !== lead?.id);
+  const picks = [lead, ...rest].filter(Boolean).slice(0, 3);
+  if (!picks.length) continue;
+  reel.push({
+    id: sec.id,
+    name: sec.name,
+    color: sec.color || DEFAULT_COLOR,
+    items: picks.map((s) => ({
+      id: s.id, hed: s.hed, dek: s.dek, cat: s.cat, date: s.date,
+      what: s.answer?.what || "", href: `/story/${s.id}/`,
+    })),
+  });
+}
+---
+{reel.length > 0 && (
+  <>
+    <section class="reel" aria-label="Top stories by section">
+      <div class="reel-head"><h2>Top stories</h2><span>Tap a card to watch</span></div>
+      <div class="reel-row">
+        {reel.map((c) => (
+          <button class="reel-tile" type="button" style={`--rc:${c.color}`} aria-label={`${c.name}: top stories. Open`}>
+            <span class="rt-top"><span class="rt-bars">{c.items.map(() => <i></i>)}</span><span class="rt-sec">{c.name}</span></span>
+            <span class="rt-bot"><span class="rt-hed">{c.items[0].hed}</span><span class="rt-more">{c.items.length} stories</span></span>
+          </button>
+        ))}
+      </div>
+    </section>
+    <div class="rv" id="rv" role="dialog" aria-modal="true" aria-label="Top stories by section" hidden>
+      <div class="rv-stage">
+        <button class="rv-cat" id="rvCatPrev" type="button" aria-label="Previous section">&#8249;</button>
+        <div class="rv-frame" id="rvFrame">
+          <div class="rv-bars" id="rvBars"></div>
+          <div class="rv-top"><span class="rv-sec" id="rvSec"></span><button class="rv-x" id="rvClose" type="button" aria-label="Close">&times;</button></div>
+          <button class="rv-zone rv-prev" id="rvPrev" type="button" aria-label="Previous story"></button>
+          <button class="rv-zone rv-next" id="rvNext" type="button" aria-label="Next story"></button>
+          <div class="rv-body" id="rvBody"></div>
+          <div class="rv-foot"><a class="rv-read" id="rvRead" href="#">Read the full story &rarr;</a></div>
+        </div>
+        <button class="rv-cat" id="rvCatNext" type="button" aria-label="Next section">&#8250;</button>
+      </div>
+    </div>
+    <script is:inline define:vars={{ reel }}>window.__REEL__ = reel;</script>
+    <script is:inline>
+(function(){
+  var R=window.__REEL__||[],rv=document.getElementById('rv');
+  if(!R.length||!rv)return;
+  function $(id){return document.getElementById(id);}
+  var bars=$('rvBars'),secEl=$('rvSec'),body=$('rvBody'),read=$('rvRead'),frame=$('rvFrame'),closeBtn=$('rvClose');
+  var tiles=[].slice.call(document.querySelectorAll('.reel-tile'));
+  var ci=0,si=0,opener=null,seen={};
+  var reduce=!!(window.matchMedia&&matchMedia('(prefers-reduced-motion:reduce)').matches);
+  try{seen=JSON.parse(localStorage.getItem('kilode-reel-seen')||'{}')||{};}catch(e){seen={};}
+  function save(){try{localStorage.setItem('kilode-reel-seen',JSON.stringify(seen));}catch(e){}}
+  function paint(){tiles.forEach(function(t,i){var c=R[i];t.classList.toggle('seen',!!(c&&seen[c.items[0].id]));});}
+  function esc(s){return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');}
+  function mark(){seen[R[ci].items[0].id]=1;save();paint();}
+  function render(){
+    var c=R[ci],it=c.items[si];
+    frame.style.setProperty('--rc',c.color);
+    secEl.textContent=c.name;
+    bars.innerHTML=c.items.map(function(_,i){return '<i class="'+(i<si?'done':(i===si?'cur':''))+'"><b></b></i>';}).join('');
+    body.innerHTML='<div class="rv-eyebrow">'+esc(it.cat)+' &middot; '+esc(it.date)+'</div><h2 class="rv-hed">'+esc(it.hed)+'</h2><p class="rv-dek">'+esc(it.dek)+'</p>'+(it.what?'<div class="rv-what"><b>What happened</b><span>'+esc(it.what)+'</span></div>':'');
+    read.setAttribute('href',it.href);
+    var cur=bars.querySelector('.cur b');
+    if(cur&&!reduce)cur.addEventListener('animationend',next);
+  }
+  function open(i,btn){ci=i;si=0;opener=btn||null;mark();rv.hidden=false;rv.classList.remove('paused');document.body.style.overflow='hidden';render();closeBtn.focus();}
+  function close(){rv.hidden=true;document.body.style.overflow='';if(opener&&opener.focus)opener.focus();}
+  function goCat(n){ci=n;si=0;mark();render();}
+  function next(){if(si<R[ci].items.length-1){si++;render();}else if(ci<R.length-1){goCat(ci+1);}else{close();}}
+  function prev(){if(si>0){si--;render();}else if(ci>0){goCat(ci-1);}else{render();}}
+  function nextCat(){if(ci<R.length-1)goCat(ci+1);else close();}
+  function prevCat(){if(ci>0)goCat(ci-1);}
+  tiles.forEach(function(t,i){t.addEventListener('click',function(){open(i,t);});});
+  closeBtn.addEventListener('click',close);
+  $('rvCatPrev').addEventListener('click',prevCat);
+  $('rvCatNext').addEventListener('click',nextCat);
+  read.addEventListener('click',close);
+  rv.addEventListener('click',function(e){if(e.target===rv||e.target.className==='rv-stage')close();});
+  /* keyboard activation of the tap zones (mouse and touch are handled by pointer events below) */
+  $('rvPrev').addEventListener('click',function(e){if(e.detail===0)prev();});
+  $('rvNext').addEventListener('click',function(e){if(e.detail===0)next();});
+  /* tap left / right, hold to pause, swipe sideways to change section */
+  var sx=0,sy=0,st=0,down=false;
+  frame.addEventListener('pointerdown',function(e){if(e.target.closest('a,.rv-x'))return;sx=e.clientX;sy=e.clientY;st=Date.now();down=true;rv.classList.add('paused');});
+  function release(e,cancel){
+    if(!down)return;down=false;rv.classList.remove('paused');if(cancel)return;
+    var dx=e.clientX-sx,dy=e.clientY-sy,dt=Date.now()-st;
+    if(Math.abs(dx)>60&&Math.abs(dx)>Math.abs(dy)*1.4){if(dx<0)nextCat();else prevCat();return;}
+    if(Math.abs(dx)<14&&Math.abs(dy)<14&&dt<280){
+      var r=frame.getBoundingClientRect(),y=e.clientY-r.top;
+      if(y>64&&y<r.height-88){if((e.clientX-r.left)/r.width<0.34)prev();else next();}
+    }
+  }
+  frame.addEventListener('pointerup',function(e){release(e,false);});
+  frame.addEventListener('pointercancel',function(e){release(e,true);});
+  document.addEventListener('keydown',function(e){
+    if(rv.hidden)return;
+    if(e.key==='Escape')close();else if(e.key==='ArrowRight')next();else if(e.key==='ArrowLeft')prev();
+  });
+  document.addEventListener('visibilitychange',function(){if(!rv.hidden)rv.classList.toggle('paused',document.hidden);});
+  paint();
+})();
+
+    </script>
+  </>
+)}

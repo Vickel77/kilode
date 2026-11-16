@@ -1,0 +1,91 @@
+---
+import Kilode from "../layouts/Kilode.astro";
+import { IC } from "../lib/icons.js";
+import { WEB3FORMS_KEY, FORMS_READY } from "../lib/forms.js";
+---
+<Kilode title="Got a story? - Kilode News" description="Send Kilode News a confidential news tip. You do not have to give your name.">
+  <div class="wrap"><div class="page">
+    <div class="tip-hero" style="border-bottom:1px solid var(--line);padding-bottom:30px;margin-bottom:34px">
+      <span class="eyebrow" style="display:inline-flex;align-items:center;gap:8px;background:var(--accent);color:#fff;padding:7px 13px;border-radius:4px;margin-bottom:18px" set:html={`${IC.shield} Confidential`}></span>
+      <h1>Got a story?</h1>
+      <p class="lede">If you know something the public should know, tell us. You can send a tip in confidence, and you do not have to give your name.</p>
+    </div>
+
+    <div class="tip-grid">
+      <form id="tipform" style="background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:30px">
+        <h2 style="font-family:var(--serif);font-weight:600;font-size:22px;margin-bottom:6px">Send us a tip</h2>
+        <p style="font-size:14.5px;color:var(--soft);margin-bottom:22px;line-height:1.55">The more detail you can give, the faster we can look into it. Only the message itself is required.</p>
+
+        <input type="hidden" name="access_key" value={WEB3FORMS_KEY} />
+        <input type="hidden" name="subject" value="New Kilode tip" />
+        <input type="hidden" name="from_name" value="Kilode tip line" />
+        <input type="checkbox" name="botcheck" style="display:none" tabindex="-1" autocomplete="off" />
+
+        <div style="margin-bottom:18px">
+          <label style="display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);margin-bottom:7px">What is it about?</label>
+          <input name="about" type="text" placeholder="A short summary" style="width:100%;border:1px solid var(--line);border-radius:5px;background:var(--paper);font-family:var(--sans);font-size:15px;padding:12px 14px" />
+        </div>
+        <div style="margin-bottom:18px">
+          <label style="display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);margin-bottom:7px">Your tip</label>
+          <textarea name="message" required placeholder="Tell us what happened. Include when, where, and who was involved if you can." style="width:100%;min-height:150px;border:1px solid var(--line);border-radius:5px;background:var(--paper);font-family:var(--sans);font-size:15px;padding:12px 14px;line-height:1.5;resize:vertical"></textarea>
+        </div>
+        <div style="margin-bottom:18px">
+          <label style="display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);margin-bottom:7px">How can we reach you? (optional)</label>
+          <input name="contact" type="text" placeholder="Email or phone, or leave blank to stay anonymous" style="width:100%;border:1px solid var(--line);border-radius:5px;background:var(--paper);font-family:var(--sans);font-size:15px;padding:12px 14px" />
+        </div>
+        <button type="submit" style="width:100%;background:var(--accent);color:#fff;border:none;border-radius:5px;font-family:var(--sans);font-weight:600;font-size:15px;padding:15px;cursor:pointer">Send tip securely</button>
+        <p id="tipnote" style="font-family:var(--mono);font-size:10.5px;color:var(--mute);margin-top:14px;line-height:1.6;text-align:center">Submissions are delivered to the newsroom by email. Do not include information that could put you in danger to obtain.</p>
+      </form>
+
+      <aside>
+        <div style="border:1px solid var(--line);border-radius:6px;padding:20px;margin-bottom:16px">
+          <div style="display:flex;align-items:center;gap:10px;font-family:var(--sans);font-weight:600;font-size:15px;margin-bottom:6px" set:html={`${IC.mail} Email the desk`}></div>
+          <p style="font-size:13.5px;color:var(--soft);line-height:1.55;margin-bottom:4px">Prefer your own email? Write to us directly.</p>
+          <span style="font-family:var(--mono);font-size:12.5px;color:var(--accent);word-break:break-word">tips@[your-domain]</span>
+        </div>
+        <div style="background:var(--surface);border-left:3px solid var(--accent);border-radius:0 5px 5px 0;padding:16px 18px;font-size:13.5px;line-height:1.6;color:var(--soft)">
+          <b style="color:var(--ink)">Your privacy.</b> If you ask us to protect your identity, we will. We do not share a source's details with anyone outside the newsroom.
+        </div>
+      </aside>
+    </div>
+  </div></div>
+
+  <script is:inline define:vars={{ ready: FORMS_READY }}>
+    (function () {
+      var form = document.getElementById("tipform");
+      var note = document.getElementById("tipnote");
+      if (!form) return;
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        if (!ready) {
+          note.style.color = "var(--accent)";
+          note.textContent = "The tip line is not connected yet. Add your Web3Forms key in .env to switch it on. Until then, use the email above.";
+          return;
+        }
+        var btn = form.querySelector("button[type=submit]");
+        btn.textContent = "Sending..."; btn.disabled = true;
+        var data = Object.fromEntries(new FormData(form).entries());
+        fetch("https://api.web3forms.com/submit", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify(data),
+        })
+          .then(function (r) { return r.json(); })
+          .then(function (res) {
+            if (res.success) {
+              form.innerHTML = '<h2 style="font-family:var(--serif);font-weight:600;font-size:22px;margin-bottom:8px">Thank you.</h2><p style="font-size:15px;color:var(--soft);line-height:1.6">Your tip has reached the newsroom. If you left a way to contact you, we may be in touch. We read every message.</p>';
+            } else {
+              btn.textContent = "Send tip securely"; btn.disabled = false;
+              note.style.color = "var(--accent)";
+              note.textContent = "Something went wrong sending that. Please try again, or use the email above.";
+            }
+          })
+          .catch(function () {
+            btn.textContent = "Send tip securely"; btn.disabled = false;
+            note.style.color = "var(--accent)";
+            note.textContent = "Something went wrong sending that. Please try again, or use the email above.";
+          });
+      });
+    })();
+  </script>
+</Kilode>

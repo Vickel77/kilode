@@ -1,0 +1,8 @@
+# Kilode News - robots.txt
+# Allows all search engines to read the whole site, and points them to the
+# sitemap so they can find every page. Update the sitemap domain to match
+# your real domain when you go live.
+User-agent: *
+Allow: /
+
+Sitemap: https://kilodenews.com/sitemap-index.xml

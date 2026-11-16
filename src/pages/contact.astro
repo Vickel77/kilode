@@ -1,0 +1,79 @@
+---
+import Kilode from "../layouts/Kilode.astro";
+import { WEB3FORMS_KEY, FORMS_READY } from "../lib/forms.js";
+---
+<Kilode title="Contact - Kilode News" description="Reach the Kilode News desk.">
+  <div class="wrap"><div class="page" style="max-width:720px">
+    <span class="eyebrow">Contact</span>
+    <h1 style="margin-top:10px">Contact the desk</h1>
+    <p class="lede">We read everything. Corrections, story ideas, and messages all reach the same inbox.</p>
+
+    <form id="contactform" style="margin-top:6px">
+      <input type="hidden" name="access_key" value={WEB3FORMS_KEY} />
+      <input type="hidden" name="subject" value="Kilode contact message" />
+      <input type="hidden" name="from_name" value="Kilode contact form" />
+      <input type="checkbox" name="botcheck" style="display:none" tabindex="-1" autocomplete="off" />
+
+      <div class="fld-row">
+        <div>
+          <label style="display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);margin-bottom:7px">Your name</label>
+          <input name="name" type="text" placeholder="Name" style="width:100%;border:1px solid var(--line);border-radius:5px;background:var(--paper);font-family:var(--sans);font-size:15px;padding:12px 14px" />
+        </div>
+        <div>
+          <label style="display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);margin-bottom:7px">Your email</label>
+          <input name="email" type="email" required placeholder="you@email.com" style="width:100%;border:1px solid var(--line);border-radius:5px;background:var(--paper);font-family:var(--sans);font-size:15px;padding:12px 14px" />
+        </div>
+      </div>
+      <div style="margin-bottom:16px">
+        <label style="display:block;font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);margin-bottom:7px">Message</label>
+        <textarea name="message" required placeholder="How can we help?" style="width:100%;min-height:150px;border:1px solid var(--line);border-radius:5px;background:var(--paper);font-family:var(--sans);font-size:15px;padding:12px 14px;line-height:1.5;resize:vertical"></textarea>
+      </div>
+      <button type="submit" style="background:var(--accent);color:#fff;border:none;border-radius:5px;font-family:var(--sans);font-weight:600;font-size:15px;padding:14px 28px;cursor:pointer">Send message</button>
+      <p id="contactnote" style="font-family:var(--mono);font-size:10.5px;color:var(--mute);margin-top:14px;line-height:1.6"></p>
+    </form>
+
+    <div class="body" style="font-size:16px;margin-top:34px;border-top:1px solid var(--line);padding-top:24px">
+      <p><b>News desk:</b> desk@[your-domain] &middot; <b>Church desk:</b> church@[your-domain]</p>
+      <p>Got a story to share in confidence? Use the <a href="/tip/">confidential tip page</a>. To advertise, see <a href="/advertise/">advertise with Kilode</a>.</p>
+    </div>
+  </div></div>
+
+  <script is:inline define:vars={{ ready: FORMS_READY }}>
+    (function () {
+      var form = document.getElementById("contactform");
+      var note = document.getElementById("contactnote");
+      if (!form) return;
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        if (!ready) {
+          note.style.color = "var(--accent)";
+          note.textContent = "The contact form is not connected yet. Add your Web3Forms key in .env to switch it on. Until then, use the desk email above.";
+          return;
+        }
+        var btn = form.querySelector("button[type=submit]");
+        btn.textContent = "Sending..."; btn.disabled = true;
+        var data = Object.fromEntries(new FormData(form).entries());
+        fetch("https://api.web3forms.com/submit", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Accept: "application/json" },
+          body: JSON.stringify(data),
+        })
+          .then(function (r) { return r.json(); })
+          .then(function (res) {
+            if (res.success) {
+              form.innerHTML = '<h2 style="font-family:var(--serif);font-weight:600;font-size:22px;margin-bottom:8px">Message sent.</h2><p style="font-size:15px;color:var(--soft);line-height:1.6">Thank you. Your message has reached the desk and we will reply to the email you gave.</p>';
+            } else {
+              btn.textContent = "Send message"; btn.disabled = false;
+              note.style.color = "var(--accent)";
+              note.textContent = "Something went wrong. Please try again, or use the desk email above.";
+            }
+          })
+          .catch(function () {
+            btn.textContent = "Send message"; btn.disabled = false;
+            note.style.color = "var(--accent)";
+            note.textContent = "Something went wrong. Please try again, or use the desk email above.";
+          });
+      });
+    })();
+  </script>
+</Kilode>

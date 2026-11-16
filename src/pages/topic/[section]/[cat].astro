@@ -1,0 +1,67 @@
+---
+import Kilode from "../../../layouts/Kilode.astro";
+import StoryCard from "../../../components/StoryCard.astro";
+import Ad from "../../../components/Ad.astro";
+import { bySection, catsIn, byCat, BYLINE, slugify } from "../../../lib/content.js";
+import { SECTIONS, SECTION_BY_ID } from "../../../lib/sections.js";
+
+export async function getStaticPaths() {
+  const paths = [];
+  for (const section of SECTIONS.map((x) => x.id)) {
+    const cats = await catsIn(section);
+    for (const c of cats) {
+      paths.push({ params: { section, cat: slugify(c) }, props: { catLabel: c } });
+    }
+  }
+  return paths;
+}
+
+const { section, cat } = Astro.params;
+const { catLabel } = Astro.props;
+const name = SECTION_BY_ID[section].name;
+const isChurch = SECTION_BY_ID[section].gold;
+const stories = await byCat(section, cat);
+const lead = stories[0];
+const rest = stories.slice(1);
+const cats = await catsIn(section);
+---
+<Kilode title={`${catLabel} - ${name} - Kilode News`} description={`Every ${catLabel} story in ${name} on Kilode News.`} active={section}>
+  <div class="wrap">
+    <Ad slot="leaderboard" label="Leaderboard ad" size="970 x 90" />
+    <section class={`page${isChurch ? " church" : ""}`} style="padding-bottom:24px">
+      <nav class="crumb"><a href="/">Home</a> &rsaquo; <a href={`/section/${section}/`}>{name}</a> &rsaquo; {catLabel}</nav>
+      <span class={`eyebrow${isChurch ? " g" : ""}`}>{name} &middot; Topic</span>
+      <h1 style="margin-top:10px">{catLabel}</h1>
+      <p class="lede">Every {catLabel} story in {name}.</p>
+      <div class="chips">
+        <a href={`/section/${section}/`} class="chip">All</a>
+        {cats.map((c) => (
+          <a href={`/topic/${section}/${slugify(c)}/`} class={`chip${slugify(c) === cat ? " on" : ""}`}>{c}</a>
+        ))}
+      </div>
+    </section>
+  </div>
+
+  {lead && (
+    <section class="feature">
+      <a href={`/story/${lead.id}/`} class="feature-media"><div class={`feature-img ${lead.p || "p1"}`}></div></a>
+      <div class="feature-txt">
+        <span class={`eyebrow${isChurch ? " g" : ""}`}>Featured &middot; {lead.cat}</span>
+        <h2 class="feature-hed"><a href={`/story/${lead.id}/`}>{lead.hed}</a></h2>
+        <p class="feature-dek">{lead.dek}</p>
+        <span class="byline">By {BYLINE} &middot; <time>{lead.date}</time></span>
+      </div>
+    </section>
+  )}
+
+  <div class="wrap">
+    <section class={`section${isChurch ? " church" : ""}`} style="padding-top:44px">
+      <div class="section-head"><h2>More in {catLabel}</h2><span class="rule"></span></div>
+      {rest.length > 0 ? (
+        <div class="grid">{rest.map((s) => <StoryCard story={s} />)}</div>
+      ) : (
+        <p class="lede">More stories in this topic soon.</p>
+      )}
+    </section>
+  </div>
+</Kilode>

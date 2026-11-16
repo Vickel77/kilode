@@ -1,0 +1,120 @@
+---
+import Kilode from "../../layouts/Kilode.astro";
+import StoryCard from "../../components/StoryCard.astro";
+import { getAllStories, BYLINE, slugify } from "../../lib/content.js";
+import { storyBodyHtml } from "../../lib/render.js";
+import { IC } from "../../lib/icons.js";
+import { SECTION_BY_ID } from "../../lib/sections.js";
+import Ad from "../../components/Ad.astro";
+
+export async function getStaticPaths() {
+  const all = await getAllStories();
+  return all.map((story) => ({ params: { slug: story.id }, props: { story } }));
+}
+
+const { story } = Astro.props;
+const all = await getAllStories();
+
+const sectionName = SECTION_BY_ID[story.section]?.name || "News";
+const sectionRoute = `/section/${story.section}/`;
+const bodyHtml = storyBodyHtml(story);
+const isChurch = Boolean(SECTION_BY_ID[story.section]?.gold);
+const readNext = all.filter((s) => s.section === story.section && s.id !== story.id).slice(0, 3);
+---
+<Kilode title={`${story.hed} - Kilode News`} description={story.dek} active={story.section}>
+  <article class="article">
+    <nav class="crumb">
+      <a href="/">Home</a> &rsaquo; <a href={sectionRoute}>{sectionName}</a> &rsaquo;
+      <a href={`/topic/${story.section}/${slugify(story.cat)}/`}>{story.cat}</a>
+    </nav>
+    <span class={`eyebrow${isChurch ? " g" : ""}`}>{sectionName} &middot; {story.cat}</span>
+    <h1 style="margin-top:12px">{story.hed}</h1>
+    <p class="stand">{story.dek}</p>
+
+    {story.answer && (
+      <aside class={`answer${isChurch ? " g" : ""}`} aria-label="The Kilode answer">
+        <div class="answer-h">The Kilod&eacute; answer</div>
+        <dl>
+          <div class="row"><dt>What happened</dt><dd>{story.answer.what}</dd></div>
+          <div class="row"><dt>Why it matters</dt><dd>{story.answer.why}</dd></div>
+          <div class="row"><dt>What it means for you</dt><dd>{story.answer.you}</dd></div>
+        </dl>
+      </aside>
+    )}
+
+    <div class="meta">
+      <div class="mtxt">
+        <div class="mname">By {BYLINE}</div>
+        <span class="mtime">{story.date} &middot; {story.read || "5 min"} read</span>
+      </div>
+      <div class="share" set:html={`
+        <a href="#" aria-label="Share on WhatsApp">${IC.wa}</a>
+        <a href="#" aria-label="Share on X">${IC.x}</a>
+      `}></div>
+    </div>
+
+    <figure>
+      <div class={`ph ${story.p || "p1"}`}></div>
+      <figcaption>Illustrative image</figcaption>
+    </figure>
+
+    <div class="body" set:html={bodyHtml}></div>
+
+    <Ad slot="inarticle" label="In-article ad" size="728 x 90" style="margin:32px 0" />
+
+    <div class="sharebar">
+      <span class="sharebar-l">Share this story</span>
+      <div class="sharebar-btns" set:html={`
+        <a href="#" class="sb wa">${IC.wa}<span>WhatsApp</span></a>
+        <a href="#" class="sb x">${IC.x}<span>X</span></a>
+        <a href="#" class="sb fb">${IC.fb}<span>Facebook</span></a>
+        <a href="#" class="sb cp">${IC.link}<span>Copy link</span></a>
+      `}></div>
+    </div>
+  </article>
+
+  <div class="wrap">
+    <section class={`section${isChurch ? " church" : ""}`}>
+      <div class="section-head"><h2>Read next</h2><span class="rule"></span><a href={sectionRoute}>More {sectionName.toLowerCase()}</a></div>
+      <div class="grid">
+        {readNext.map((s) => <StoryCard story={s} />)}
+      </div>
+    </section>
+  </div>
+
+  <script is:inline>
+    // Share buttons: build share links from the live page URL + title.
+    (function () {
+      var url = encodeURIComponent(location.href);
+      var title = encodeURIComponent(document.title.replace(" - Kilode News", ""));
+      var map = {
+        whatsapp: "https://wa.me/?text=" + title + "%20" + url,
+        x: "https://twitter.com/intent/tweet?text=" + title + "&url=" + url,
+        facebook: "https://www.facebook.com/sharer/sharer.php?u=" + url,
+      };
+      document.querySelectorAll("[class*='sb']").forEach(function () {});
+      function wire(el, kind) {
+        el.addEventListener("click", function (e) {
+          e.preventDefault();
+          if (kind === "copy") {
+            navigator.clipboard && navigator.clipboard.writeText(location.href);
+            var s = el.querySelector("span"); if (s) s.textContent = "Copied";
+            return;
+          }
+          window.open(map[kind], "_blank", "noopener,width=600,height=500");
+        });
+      }
+      document.querySelectorAll(".sb").forEach(function (el) {
+        if (el.classList.contains("wa")) wire(el, "whatsapp");
+        else if (el.classList.contains("x")) wire(el, "x");
+        else if (el.classList.contains("fb")) wire(el, "facebook");
+        else if (el.classList.contains("cp")) wire(el, "copy");
+      });
+      document.querySelectorAll(".share a").forEach(function (el) {
+        var label = (el.getAttribute("aria-label") || "").toLowerCase();
+        if (label.indexOf("whatsapp") >= 0) wire(el, "whatsapp");
+        else if (label.indexOf(" x") >= 0 || label.endsWith("x")) wire(el, "x");
+      });
+    })();
+  </script>
+</Kilode>

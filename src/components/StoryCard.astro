@@ -1,0 +1,12 @@
+---
+// A single story card, used in grids across the site.
+const { story } = Astro.props;
+const isChurch = story.section === "church";
+---
+<a class={`story${isChurch ? " g" : ""}`} href={`/story/${story.id}/`}>
+  <div class={`ph ${story.p || "p1"}`}></div>
+  <span class="k">{story.cat}</span>
+  <h3>{story.hed}</h3>
+  <p>{story.dek}</p>
+  <span class="meta">{story.date}</span>
+</a>

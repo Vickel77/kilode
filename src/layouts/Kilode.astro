@@ -1,0 +1,192 @@
+---
+import { IC } from "../lib/icons.js";
+import { getOrderedStories } from "../lib/content.js";
+import { SECTIONS } from "../lib/sections.js";
+
+// Props: title (browser tab), description, active (which nav item), section (for eyebrow colour)
+const { title = "Kilode News", description = "What is happening, and why it matters.", active = "" } = Astro.props;
+
+// The ticker headlines: the newest across sections.
+const ordered = await getOrderedStories();
+const ticker = ordered.slice(0, 10).map((s) => ({ id: s.id, hed: s.hed }));
+
+const today = new Date().toLocaleDateString("en-GB", {
+  weekday: "long", day: "numeric", month: "long", year: "numeric",
+});
+
+// AdSense loader: only added once your publisher ID is in .env.
+const ADSENSE_CLIENT = import.meta.env.PUBLIC_ADSENSE_CLIENT;
+
+function navClass(name) {
+  let c = "";
+  if (name === "church") c += "church";
+  if (active === name) c += (c ? " " : "") + "on";
+  return c;
+}
+---
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content={description} />
+  <title>{title}</title>
+  <meta name="theme-color" content="#211A12" />
+  <link rel="alternate" type="application/rss+xml" title="Kilode News" href="/feed.xml" />
+  <link rel="sitemap" type="application/xml" href="/sitemap-index.xml" />
+  {ADSENSE_CLIENT && (
+    <script
+      async
+      src={`https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${ADSENSE_CLIENT}`}
+      crossorigin="anonymous"
+    ></script>
+  )}
+  <link rel="stylesheet" href="/kilode.css" />
+</head>
+<body>
+  <a href="#main" class="skip">Skip to content</a>
+
+  <!-- DATA STRIP: USD/NGN pinned; Brent + NGX roll on mobile -->
+  <div class="strip"><div class="wrap"><div class="strip-in">
+    <span class="it pin">USD/NGN <b>1,412</b> <span class="up">&#9650;0.6%</span></span>
+    <span class="sep pinsep"></span>
+    <div class="strip-roll"><div class="strip-track">
+      <span class="it">Brent <b>$79.20</b> <span class="down">&#9660;0.3%</span></span>
+      <span class="sep"></span>
+      <span class="it">NGX ASI <b>104,882</b> <span class="up">&#9650;1.1%</span></span>
+    </div></div>
+  </div></div></div>
+
+  <!-- TICKER -->
+  <div class="ticker"><span class="lbl">Latest</span><div class="ticker-vp"><div class="ticker-track" id="ticker"></div></div></div>
+
+  <header class="top">
+    <div class="wrap">
+      <div class="top-row">
+        <span class="date">{today}</span>
+        <div class="tools">
+          <a href="/tip/" class="ib" aria-label="Got a story?" set:html={IC.shield}></a>
+          <a href="/search/" class="ib" aria-label="Search" set:html={IC.search}></a>
+          <button class="ib burger" id="burger" aria-label="Open menu" aria-controls="drawer" aria-expanded="false" set:html={IC.menu}></button>
+        </div>
+      </div>
+      <div class="brand bold">
+        <a href="/"><span class="w">Kilode</span><span class="q">?</span></a>
+        <span class="tag">News</span>
+      </div>
+    </div>
+    <nav class="nav" aria-label="Sections">
+      <a href="/" class={navClass("home")}>Home</a>
+      {SECTIONS.map((s) => <a href={`/section/${s.id}/`} class={navClass(s.id)}>{s.name}</a>)}
+      <a href="/about/" class={navClass("about")}>About</a>
+    </nav>
+  </header>
+
+  <!-- MOBILE DRAWER: every section, one tap away on a phone -->
+  <div class="drawer" id="drawer" aria-hidden="true">
+    <div class="drawer-top">
+      <a href="/" class="drawer-brand"><span class="w">Kilode</span><span class="q">?</span></a>
+      <button class="ib" id="drawerClose" aria-label="Close menu" set:html={IC.close}></button>
+    </div>
+    <nav aria-label="Menu">
+      <a href="/">Home</a>
+      {SECTIONS.map((s) => <a href={`/section/${s.id}/`}>{s.name}</a>)}
+      <a href="/about/">About</a>
+      <a href="/tip/">Got a story?</a>
+      <a href="/contact/">Contact</a>
+    </nav>
+  </div>
+
+  <main id="main">
+    <slot />
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <div class="foot-grid">
+        <div class="foot-brand">
+          <span class="w">Kilode<span class="q">?</span></span>
+          <p class="blurb">What is happening, and why it matters. Everyday news, world news and gospel news for Nigeria, in one place.</p>
+          <div class="foot-social">
+            <a href="#" aria-label="WhatsApp" set:html={IC.wa}></a>
+            <a href="#" aria-label="X" set:html={IC.x}></a>
+            <a href="#" aria-label="Facebook" set:html={IC.fb}></a>
+            <a href="#" aria-label="Instagram" set:html={IC.ig}></a>
+            <a href="/feed.xml" aria-label="RSS feed" set:html={IC.rss}></a>
+          </div>
+        </div>
+        <div class="foot-col"><h4>Sections</h4>
+          {SECTIONS.map((s) => <a href={`/section/${s.id}/`}>{s.name}</a>)}
+          <a href="/about/">About us</a>
+        </div>
+        <div class="foot-col"><h4>More</h4>
+          <a href="/tip/">Got a story?</a>
+          <a href="/advertise/">Advertise with us</a>
+          <a href="/feed.xml">RSS feed</a>
+          <a href="/privacy/">Privacy</a>
+          <a href="/terms/">Terms</a>
+          <a href="/contact/">Contact</a>
+        </div>
+      </div>
+      <div class="foot-base">
+        <span>&copy; 2026 Kilode News</span>
+        <span>Lagos, Nigeria</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- mobile drawer open / close -->
+  <script is:inline>
+    (function () {
+      var dr = document.getElementById("drawer"), bg = document.getElementById("burger"), cl = document.getElementById("drawerClose");
+      if (!dr || !bg) return;
+      function setOpen(o) {
+        dr.classList.toggle("open", o);
+        dr.setAttribute("aria-hidden", o ? "false" : "true");
+        bg.setAttribute("aria-expanded", o ? "true" : "false");
+        document.body.style.overflow = o ? "hidden" : "";
+        if (o && cl) cl.focus();
+      }
+      bg.addEventListener("click", function () { setOpen(true); });
+      if (cl) cl.addEventListener("click", function () { setOpen(false); });
+      dr.addEventListener("click", function (e) { if (e.target.closest("a")) setOpen(false); });
+      document.addEventListener("keydown", function (e) { if (e.key === "Escape") setOpen(false); });
+    })();
+  </script>
+
+  <!-- ticker + mobile data-strip roll -->
+  <script is:inline define:vars={{ ticker }}>
+    (function () {
+      var track = document.getElementById("ticker");
+      if (track && ticker && ticker.length) {
+        function row() {
+          return ticker.map(function (h) {
+            return '<a href="/story/' + h.id + '/">' + h.hed + "</a>";
+          }).join("");
+        }
+        track.innerHTML = row() + row();
+      }
+      var roll = document.querySelector(".strip-roll");
+      var rtrack = roll && roll.querySelector(".strip-track");
+      if (roll && rtrack) {
+        function apply() {
+          var mobile = window.matchMedia("(max-width:680px)").matches;
+          var over = rtrack.scrollWidth - roll.clientWidth;
+          if (mobile && over > 4) {
+            rtrack.style.setProperty("--roll", "-" + over + "px");
+            rtrack.classList.add("rolling");
+          } else {
+            rtrack.classList.remove("rolling");
+            rtrack.style.removeProperty("--roll");
+          }
+        }
+        apply();
+        var t;
+        window.addEventListener("resize", function () {
+          clearTimeout(t); t = setTimeout(apply, 150);
+        });
+      }
+    })();
+  </script>
+</body>
+</html>

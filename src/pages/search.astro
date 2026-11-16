@@ -1,0 +1,63 @@
+---
+import Kilode from "../layouts/Kilode.astro";
+import { getAllStories } from "../lib/content.js";
+import { storyBodyHtml } from "../lib/render.js";
+import { SECTIONS } from "../lib/sections.js";
+
+const all = await getAllStories();
+// Build a lightweight search index at build time. Strip HTML from the body
+// so the search text is plain words.
+const index = all.map((s) => {
+  const bodyText = storyBodyHtml(s).replace(/<[^>]+>/g, " ");
+  return {
+    id: s.id, hed: s.hed, dek: s.dek, sec: s.section, cat: s.cat, p: s.p || "p1",
+    text: (s.hed + " " + s.dek + " " + s.cat + " " + bodyText + " " + (s.answer ? Object.values(s.answer).join(" ") : "")).toLowerCase(),
+  };
+});
+const secNames = Object.fromEntries(SECTIONS.map((x) => [x.id, x.name]));
+---
+<Kilode title="Search - Kilode News" description="Search every story on Kilode News.">
+  <div class="wrap">
+    <div class="page">
+      <h1>Search</h1>
+      <form class="search-big" role="search" onsubmit="return false">
+        <input id="sq" type="search" placeholder="Search stories, people, topics" autocomplete="off" autofocus />
+      </form>
+      <p class="lede" id="scount" style="margin-top:10px">Type to search across every Kilode story.</p>
+      <div class="rlist" id="sresults"></div>
+    </div>
+  </div>
+
+  <script is:inline define:vars={{ index, secNames }}>
+    (function () {
+      var q = document.getElementById("sq");
+      var out = document.getElementById("sresults");
+      var cnt = document.getElementById("scount");
+      var SEC = secNames;
+      function esc(t) { return String(t).replace(/&/g, "&amp;").replace(/</g, "&lt;"); }
+      function render(list, term) {
+        if (!term) { out.innerHTML = ""; cnt.textContent = "Type to search across every Kilode story."; return; }
+        if (!list.length) { out.innerHTML = ""; cnt.textContent = 'No results for "' + esc(term) + '". Try another word.'; return; }
+        cnt.textContent = list.length + (list.length === 1 ? " result" : " results") + ' for "' + esc(term) + '"';
+        out.innerHTML = list.map(function (s) {
+          var g = s.sec === "church" ? " g" : "";
+          return '<a href="/story/' + s.id + '/"><div><span class="eyebrow' + g + '">' + esc(SEC[s.sec]) + " &middot; " + esc(s.cat) +
+            '</span><h3>' + esc(s.hed) + "</h3><p>" + esc(s.dek) + '</p></div><div class="ph ' + s.p + '"></div></a>';
+        }).join("");
+      }
+      function run() {
+        var term = q.value.trim().toLowerCase();
+        if (!term) { render([], ""); return; }
+        var words = term.split(/\s+/);
+        var hits = index.filter(function (s) {
+          return words.every(function (w) { return s.text.indexOf(w) >= 0; });
+        });
+        render(hits, q.value.trim());
+      }
+      q.addEventListener("input", run);
+      // support /search/?q=term
+      var m = location.search.match(/[?&]q=([^&]+)/);
+      if (m) { try { q.value = decodeURIComponent(m[1].replace(/\+/g, " ")); run(); } catch (e) {} }
+    })();
+  </script>
+</Kilode>

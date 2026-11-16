@@ -1,0 +1,37 @@
+---
+import Kilode from "../layouts/Kilode.astro";
+import StoryCard from "../components/StoryCard.astro";
+import Ad from "../components/Ad.astro";
+import Reel from "../components/Reel.astro";
+import { bySection, leadOf } from "../lib/content.js";
+import { SECTIONS } from "../lib/sections.js";
+
+const ALL_LINK = { news: "All news", business: "All business", world: "All world news", church: "All church news" };
+
+// Each section shows its lead story plus two more. Empty sections are skipped.
+const blocks = [];
+for (const sec of SECTIONS) {
+  const lead = await leadOf(sec.id);
+  const rest = (await bySection(sec.id)).filter((s) => s.id !== lead?.id);
+  const picks = [lead, ...rest].filter(Boolean).slice(0, 3);
+  if (picks.length) blocks.push({ sec, picks, label: ALL_LINK[sec.id] || "All " + sec.name.toLowerCase() });
+}
+---
+<Kilode title="Kilode News" active="home">
+  <div class="wrap">
+    <Reel />
+    <Ad slot="leaderboard" label="Leaderboard ad" size="970 x 90" />
+
+    {blocks.map((b, i) => (
+      <>
+        <section class={`section${b.sec.gold ? " church" : ""}`} style={i === 0 ? "padding-top:8px" : ""}>
+          <div class="section-head"><h2>{b.sec.name}</h2><span class="rule"></span><a href={`/section/${b.sec.id}/`}>{b.label}</a></div>
+          <div class="grid">
+            {b.picks.map((s) => <StoryCard story={s} />)}
+          </div>
+        </section>
+        {(i === 1 || i === 4) && <Ad slot="infeed" label="In-feed ad" size="728 x 90" />}
+      </>
+    ))}
+  </div>
+</Kilode>

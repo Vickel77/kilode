@@ -1,0 +1,56 @@
+---
+// ============================================================================
+// AD SLOT
+// ----------------------------------------------------------------------------
+// One reusable ad placement. It does the right thing automatically:
+//
+//   - Before you set up AdSense: it shows a neat labelled placeholder well,
+//     exactly like the original site, so the layout looks complete.
+//   - After you set up AdSense: it shows a real Google ad in the same spot.
+//
+// TO TURN ON REAL ADS (once Google approves your site):
+//   1. Put your AdSense publisher ID in the .env file, e.g.
+//        PUBLIC_ADSENSE_CLIENT=ca-pub-1234567890123456
+//   2. In AdSense, create an ad unit for each slot below and copy its
+//      "slot ID" (a number). Put those numbers in .env too, e.g.
+//        PUBLIC_ADSENSE_SLOT_LEADERBOARD=1234567890
+//        PUBLIC_ADSENSE_SLOT_INFEED=2345678901
+//        PUBLIC_ADSENSE_SLOT_INARTICLE=3456789012
+//   3. Rebuild. The placeholders become real ads. Nothing else to change.
+//
+// Note: PUBLIC_ is required by Astro for values that are allowed to appear in
+// the browser. An AdSense client ID is meant to be public, so this is correct
+// and safe (unlike your Contentful keys, which stay private).
+// ============================================================================
+
+const { slot = "leaderboard", label = "Advertisement", size = "970 x 90", style = "" } = Astro.props;
+
+const CLIENT = import.meta.env.PUBLIC_ADSENSE_CLIENT;
+
+// Map each named placement to its slot ID from the environment.
+const SLOT_IDS = {
+  leaderboard: import.meta.env.PUBLIC_ADSENSE_SLOT_LEADERBOARD,
+  infeed: import.meta.env.PUBLIC_ADSENSE_SLOT_INFEED,
+  inarticle: import.meta.env.PUBLIC_ADSENSE_SLOT_INARTICLE,
+};
+const slotId = SLOT_IDS[slot];
+
+// Show real ads only when both the client ID and this slot's ID are present.
+const showReal = Boolean(CLIENT && slotId);
+
+// Which visual class the placeholder well uses.
+const wellClass = slot === "leaderboard" ? "ad ad-leader" : "ad ad-inline";
+---
+{showReal ? (
+  <ins
+    class="adsbygoogle"
+    style={`display:block;${style}`}
+    data-ad-client={CLIENT}
+    data-ad-slot={slotId}
+    data-ad-format="auto"
+    data-full-width-responsive="true"
+  ></ins>
+  <script is:inline>(adsbygoogle = window.adsbygoogle || []).push({});</script>
+) : (
+  <div class={wellClass} style={style}><span class="ph">{label} &middot; {size}</span></div>
+)}
