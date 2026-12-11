@@ -1,7 +1,7 @@
 ---
 import Kilode from "../layouts/Kilode.astro";
 import { getAllStories } from "../lib/content.js";
-import { storyBodyHtml } from "../lib/render.js";
+import { storyBodyHtml, imageUrl } from "../lib/render.js";
 import { SECTIONS } from "../lib/sections.js";
 
 const all = await getAllStories();
@@ -10,7 +10,7 @@ const all = await getAllStories();
 const index = all.map((s) => {
   const bodyText = storyBodyHtml(s).replace(/<[^>]+>/g, " ");
   return {
-    id: s.id, hed: s.hed, dek: s.dek, sec: s.section, cat: s.cat, p: s.p || "p1",
+    id: s.id, hed: s.hed, dek: s.dek, sec: s.section, cat: s.cat, p: s.p || "p1", img: imageUrl(s.image, 480), vthumb: !s.image && s.video?.thumb || null, video: Boolean(s.video),
     text: (s.hed + " " + s.dek + " " + s.cat + " " + bodyText + " " + (s.answer ? Object.values(s.answer).join(" ") : "")).toLowerCase(),
   };
 });
@@ -42,7 +42,7 @@ const secNames = Object.fromEntries(SECTIONS.map((x) => [x.id, x.name]));
         out.innerHTML = list.map(function (s) {
           var g = s.sec === "church" ? " g" : "";
           return '<a href="/story/' + s.id + '/"><div><span class="eyebrow' + g + '">' + esc(SEC[s.sec]) + " &middot; " + esc(s.cat) +
-            '</span><h3>' + esc(s.hed) + "</h3><p>" + esc(s.dek) + '</p></div><div class="ph ' + s.p + '"></div></a>';
+            '</span><h3>' + esc(s.hed) + "</h3><p>" + esc(s.dek) + '</p></div><div class="ph ' + s.p + (s.video ? ' has-video' : '') + '"' + (s.img ? ' style="background-image:url(\'' + s.img + '\');background-size:cover;background-position:center"' : s.vthumb ? ' style="background-image:url(\'' + s.vthumb + '\');background-size:auto 135%;background-position:center"' : '') + '></div></a>';
         }).join("");
       }
       function run() {

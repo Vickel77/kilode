@@ -79,17 +79,18 @@ name Contentful shows) must match exactly:
 | Field       | Identifier   | Type                               |
 |-------------|--------------|------------------------------------|
 | Title       | `title`      | Short text                         |
-| Slug        | `slug`       | Short text                         |
+| Slug        | `slug`       | Short text (optional; made from the title if empty) |
 | Dek         | `dek`        | Short text                         |
-| Section     | `section`    | Short text (News, Politics, Business & Finance, World, Sports, Lifestyle or Church) |
+| Section     | `section`    | Short text, **list** (one or more of News, Politics, Business & Finance, World, Sports, Lifestyle, Church; the first is the main section) |
 | Category    | `category`   | Short text                         |
 | Date        | `date`       | Date and time                      |
 | Body        | `body`       | Rich text                          |
 | Cover image | `coverImage` | Media                              |
 | Featured    | `featured`   | Boolean (optional; marks the section lead) |
-| Answer: what happened | `answerWhat` | Short text (optional) |
-| Answer: why it matters | `answerWhy` | Short text (optional) |
-| Answer: what it means for you | `answerYou` | Short text (optional) |
+| What happened | `whatHappened` | Short text (optional) |
+| Why it matters | `whyItMatters` | Short text (optional) |
+| What it means for you | `whatItMeansForYou` | Short text (optional) |
+| Video URL   | `videoUrl`   | Short text (optional; a YouTube or Vimeo link, see "Videos" below) |
 
 > Kilode credits every story to the publication as "By Kilode News", so there
 > is no author field. The byline is fixed in the design and appears on every
@@ -106,6 +107,25 @@ the mobile drawer, the footer, the home page, and gets its own page.
 it matters, and what it means for you. In Contentful add the three optional
 short-text fields above. The box shows only when all three are filled in;
 otherwise it is hidden and the story reads as before.
+
+**Videos.** Add the optional **Video URL** field (`videoUrl`, Short text) to
+Article and paste a YouTube or Vimeo link into it. Any normal link works:
+`youtube.com/watch?v=...`, `youtu.be/...`, Shorts, live streams, and links
+with a start time (`?t=90`). The story then:
+
+- opens with the video instead of the cover image (the cover, if you add one,
+  becomes the still shown before play; otherwise YouTube's own thumbnail is used),
+- gets a play badge and a "Video" tag on every card, and "Watch the video" in the reel,
+- is marked as a video for Google (structured data) and in the RSS feed.
+
+The player loads only when a reader presses play, so pages stay fast and
+YouTube sets no cookies until then. Shorts play in a tall frame.
+
+You can also put videos **inside the story body**: paste a YouTube or Vimeo
+link on a line of its own and it becomes a player. A link inside a sentence
+stays a normal link. Videos uploaded to Contentful's Media library can be
+embedded in the body too. If you'd rather upload the lead video than link to
+it, make `video` a Media field instead; that works as well.
 
 **The Top stories reel.** At the top of the home page, one portrait card (a 10:16
 rectangle) per section, each in that section's own colour. Tapping a card opens a
@@ -130,6 +150,16 @@ CONTENTFUL_PREVIEW_TOKEN=...
 ```
 
 **f. Restart** with `npm run dev`.
+
+In `npm run dev` the site uses the Preview API, so **drafts show up** too. A
+build (`npm run build`, and your host) shows only **published** stories. Add
+`CONTENTFUL_PREVIEW=false` to `.env` to hide drafts in dev as well. If
+Contentful has no articles yet, the samples keep showing (a warning is
+printed). If Contentful cannot be reached during a build, the build fails on
+purpose, so the samples are never deployed by accident.
+
+Reading time is worked out from the body. Cover images, images placed inside
+the body, and links to other articles inside the body are all shown.
 
 The site now shows your Contentful stories instead of the samples. Nothing else
 changes. The `.env` file is git-ignored, so your keys never leave your machine.

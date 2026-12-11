@@ -1,4 +1,5 @@
 ---
+import { coverStyle, coverAttrs, coverClass } from "../../lib/render.js";
 import Kilode from "../../layouts/Kilode.astro";
 import StoryCard from "../../components/StoryCard.astro";
 import Ad from "../../components/Ad.astro";
@@ -35,7 +36,7 @@ const cats = await catsIn(section);
 
   {lead && (
     <section class="feature">
-      <a href={`/story/${lead.id}/`} class="feature-media"><div class={`feature-img ${lead.p || "p1"}`}></div></a>
+      <a href={`/story/${lead.id}/`} class="feature-media"><div class={`feature-img ${lead.p || "p1"}${coverClass(lead)}`} style={coverStyle(lead, 1200)} {...coverAttrs(lead)}></div></a>
       <div class="feature-txt">
         <span class={`eyebrow${isChurch ? " g" : ""}`}>Featured &middot; {lead.cat}</span>
         <h2 class="feature-hed"><a href={`/story/${lead.id}/`}>{lead.hed}</a></h2>

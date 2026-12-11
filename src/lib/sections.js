@@ -71,11 +71,18 @@ export const SECTIONS = [
 export const SECTION_BY_ID = Object.fromEntries(SECTIONS.map((s) => [s.id, s]));
 
 // Turn whatever is typed in Contentful's Section field into a section id.
-export function sectionId(value) {
+// Returns null when the value matches no section.
+export function findSectionId(value) {
   const v = String(value || "").trim().toLowerCase();
+  if (!v) return null;
   if (SECTION_BY_ID[v]) return v;
   const byName = SECTIONS.find((s) => s.name.toLowerCase() === v);
   if (byName) return byName.id;
-  if (v.startsWith("business")) return "business";
-  return "news";
+  if (v.startsWith("business") || v === "finance") return "business";
+  return null;
+}
+
+// Same, but falls back to "news" for anything unknown.
+export function sectionId(value) {
+  return findSectionId(value) || "news";
 }

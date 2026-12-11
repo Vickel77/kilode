@@ -2,7 +2,8 @@
 import Kilode from "../../layouts/Kilode.astro";
 import StoryCard from "../../components/StoryCard.astro";
 import { getAllStories, BYLINE, slugify } from "../../lib/content.js";
-import { storyBodyHtml } from "../../lib/render.js";
+import { storyBodyHtml, coverStyle, coverAttrs, imageUrl } from "../../lib/render.js";
+import { videoPlayerHtml } from "../../lib/video.js";
 import { IC } from "../../lib/icons.js";
 import { SECTION_BY_ID } from "../../lib/sections.js";
 import Ad from "../../components/Ad.astro";
@@ -19,7 +20,29 @@ const sectionName = SECTION_BY_ID[story.section]?.name || "News";
 const sectionRoute = `/section/${story.section}/`;
 const bodyHtml = storyBodyHtml(story);
 const isChurch = Boolean(SECTION_BY_ID[story.section]?.gold);
-const readNext = all.filter((s) => s.section === story.section && s.id !== story.id).slice(0, 3);
+// Lead video, shown in place of the cover image. The cover (if any) becomes
+// its poster; otherwise the video's own thumbnail is used.
+const videoHtml = story.video
+  ? videoPlayerHtml(story.video, {
+      poster: imageUrl(story.image, 1400),
+      title: story.hed,
+      caption: story.image?.alt || "",
+    })
+  : "";
+// Structured data so search engines can list the story as a video.
+const videoLd = story.video && story.video.provider !== "file"
+  ? JSON.stringify({
+      "@context": "https://schema.org",
+      "@type": "VideoObject",
+      name: story.hed,
+      description: story.dek || story.hed,
+      thumbnailUrl: [imageUrl(story.image, 1200) || story.video.thumbLarge || story.video.thumb].filter(Boolean),
+      uploadDate: story.published || undefined,
+      embedUrl: story.video.embedUrl.replace(/[?#].*$/, ""),
+      contentUrl: story.video.url,
+    }).replace(/</g, "\\u003c")
+  : null;
+const readNext = all.filter((s) => (s.sections || [s.section]).includes(story.section) && s.id !== story.id).slice(0, 3);
 ---
 <Kilode title={`${story.hed} - Kilode News`} description={story.dek} active={story.section}>
   <article class="article">
@@ -27,7 +50,7 @@ const readNext = all.filter((s) => s.section === story.section && s.id !== story
       <a href="/">Home</a> &rsaquo; <a href={sectionRoute}>{sectionName}</a> &rsaquo;
       <a href={`/topic/${story.section}/${slugify(story.cat)}/`}>{story.cat}</a>
     </nav>
-    <span class={`eyebrow${isChurch ? " g" : ""}`}>{sectionName} &middot; {story.cat}</span>
+    <span class={`eyebrow${isChurch ? " g" : ""}`}>{sectionName} &middot; {story.cat}{story.video && <> &middot; <span class="vtag">Video</span></>}</span>
     <h1 style="margin-top:12px">{story.hed}</h1>
     <p class="stand">{story.dek}</p>
 
@@ -53,10 +76,11 @@ const readNext = all.filter((s) => s.section === story.section && s.id !== story
       `}></div>
     </div>
 
-    <figure>
-      <div class={`ph ${story.p || "p1"}`}></div>
-      <figcaption>Illustrative image</figcaption>
-    </figure>
+    {videoHtml ? <Fragment set:html={videoHtml} /> : <figure>
+      <div class={`ph ${story.p || "p1"}`} style={coverStyle(story, 1400)} {...coverAttrs(story)}></div>
+      <figcaption>{story.image ? (story.image.alt || story.image.title || "") : "Illustrative image"}</figcaption>
+    </figure>}
+    {videoLd && <script type="application/ld+json" is:inline set:html={videoLd} />}
 
     <div class="body" set:html={bodyHtml}></div>
 

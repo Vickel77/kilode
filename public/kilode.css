@@ -337,3 +337,38 @@ main{min-height:60vh}
 }
 .rv-x:focus-visible,.rv-cat:focus-visible,.rv-zone:focus-visible{outline:2px solid #fff;outline-offset:2px}
 .rv-read:focus-visible{outline:3px solid rgba(255,255,255,.6);outline-offset:3px}
+
+/* Images and related-story links embedded in Contentful rich text */
+.article .body figure{margin:28px 0}
+.article .body figure img,.article .body figure video{display:block;width:100%;height:auto;border-radius:8px}
+.article .body figure figcaption{margin-top:8px;font-size:13px;color:var(--mute)}
+.article .body .related a{font-weight:600}
+
+/* ---- video ---- */
+/* The player: a thumbnail + play button until pressed, then the real player. */
+.vplayer{margin:26px 0}
+.vframe{position:relative;aspect-ratio:16/9;background:#0d0a07;border-radius:8px;overflow:hidden}
+.vplayer.vertical .vframe{aspect-ratio:9/16;max-width:min(380px,100%);margin:0 auto}
+.vframe iframe,.vframe video,.vplay{position:absolute;inset:0;width:100%;height:100%;border:0}
+.vframe video{object-fit:contain;background:#000}
+.vplay{display:block;padding:0;margin:0;cursor:pointer;background:linear-gradient(135deg,#3A2A1E,#8A2B1E);color:#fff;font:inherit}
+.vplay img{display:block;width:100%;height:100%;object-fit:cover;transition:transform .6s cubic-bezier(.2,.6,.2,1),filter .3s}
+.vplay::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 55%,rgba(0,0,0,.45));pointer-events:none}
+.vplay:hover img{transform:scale(1.03);filter:brightness(.88)}
+.vplay-btn{position:absolute;z-index:1;left:50%;top:50%;width:74px;height:74px;margin:-37px 0 0 -37px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#fff;box-shadow:0 10px 30px rgba(0,0,0,.35),0 0 0 6px rgba(255,255,255,.18);transition:transform .2s}
+.vplay-btn svg{margin-left:3px}
+.vplay:hover .vplay-btn{transform:scale(1.08)}
+.vplay:focus-visible{outline:3px solid var(--gold);outline-offset:-3px}
+.vplay-src{position:absolute;z-index:1;left:14px;bottom:12px;font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#fff;opacity:.92}
+.vplayer figcaption{font-family:var(--mono);font-size:11px;color:var(--mute);margin-top:8px}
+@media (max-width:640px){.vplay-btn{width:60px;height:60px;margin:-30px 0 0 -30px}}
+@media (prefers-reduced-motion:reduce){.vplay img,.vplay-btn{transition:none}}
+
+/* Play badge on cards and feature images of video stories. */
+.has-video{position:relative}
+.has-video::after{content:"";position:absolute;left:12px;bottom:12px;width:40px;height:40px;border-radius:50%;background:rgba(20,14,9,.72) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M8 5.5v13l11-6.5z' fill='%23fff'/%3E%3C/svg%3E") 55% 50%/18px no-repeat;box-shadow:0 0 0 2px rgba(255,255,255,.55);transition:transform .2s}
+.feature-img.has-video::after{width:58px;height:58px;left:18px;bottom:18px;background-size:24px}
+.rlist .has-video::after{width:30px;height:30px;left:8px;bottom:8px;background-size:13px}
+.story:hover .has-video::after{transform:scale(1.08)}
+.vtag{display:inline-block;margin-left:8px;padding:1px 6px;border-radius:3px;background:var(--accent);color:#fff;font-family:var(--mono);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;vertical-align:1px}
+.story.g .vtag,.eyebrow.g .vtag{background:var(--gold)}

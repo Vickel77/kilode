@@ -15,7 +15,9 @@ export async function GET() {
 
   const base = new Date(2026, 6, 25, 9, 0, 0);
   const items = stories.map((s, i) => {
-    const pub = new Date(base.getTime() - i * 7 * 3600 * 1000).toUTCString();
+    const pub = (s.published && !Number.isNaN(Date.parse(s.published))
+      ? new Date(s.published)
+      : new Date(base.getTime() - i * 7 * 3600 * 1000)).toUTCString();
     return `    <item>
       <title>${esc(s.hed)}</title>
       <link>${SITE}/story/${s.id}/</link>
@@ -23,12 +25,17 @@ export async function GET() {
       <dc:creator>${esc(BYLINE)}</dc:creator>
       <category>${esc(SEC[s.section] || "News")}</category>
       <pubDate>${pub}</pubDate>
-      <description>${esc(s.dek)}</description>
+      <description>${esc(s.dek)}</description>${
+        s.video
+          ? `\n      <media:content url="${esc(s.video.url)}" medium="video"/>` +
+            (s.video.thumb ? `\n      <media:thumbnail url="${esc(s.video.thumb)}"/>` : "")
+          : ""
+      }
     </item>`;
   }).join("\n");
 
   const xml = `<?xml version="1.0" encoding="UTF-8"?>
-<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:atom="http://www.w3.org/2005/Atom">
+<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:atom="http://www.w3.org/2005/Atom" xmlns:media="http://search.yahoo.com/mrss/">
   <channel>
     <title>Kilode News</title>
     <link>${SITE}/</link>

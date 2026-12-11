@@ -130,10 +130,25 @@ function navClass(name) {
       </div>
       <div class="foot-base">
         <span>&copy; 2026 Kilode News</span>
-        <span>Lagos, Nigeria</span>
       </div>
     </div>
   </footer>
+
+  <!-- video players: swap the thumbnail for the real player on first press -->
+  <script is:inline>
+    document.addEventListener("click", function (e) {
+      var b = e.target.closest && e.target.closest(".vplay");
+      if (!b) return;
+      var f = document.createElement("iframe");
+      f.src = b.getAttribute("data-embed");
+      f.title = b.getAttribute("data-title") || "Video";
+      f.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
+      f.allowFullscreen = true;
+      f.referrerPolicy = "strict-origin-when-cross-origin";
+      b.replaceWith(f);
+      f.focus();
+    });
+  </script>
 
   <!-- mobile drawer open / close -->
   <script is:inline>

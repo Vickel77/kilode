@@ -1,11 +1,12 @@
 ---
 // A single story card, used in grids across the site.
+import { coverStyle, coverAttrs, coverClass } from "../lib/render.js";
 const { story } = Astro.props;
 const isChurch = story.section === "church";
 ---
 <a class={`story${isChurch ? " g" : ""}`} href={`/story/${story.id}/`}>
-  <div class={`ph ${story.p || "p1"}`}></div>
-  <span class="k">{story.cat}</span>
+  <div class={`ph ${story.p || "p1"}${coverClass(story)}`} style={coverStyle(story, 640)} {...coverAttrs(story)}></div>
+  <span class="k">{story.cat}{story.video && <span class="vtag">Video</span>}</span>
   <h3>{story.hed}</h3>
   <p>{story.dek}</p>
   <span class="meta">{story.date}</span>

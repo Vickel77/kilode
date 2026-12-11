@@ -24,7 +24,7 @@ for (const sec of SECTIONS) {
     color: sec.color || DEFAULT_COLOR,
     items: picks.map((s) => ({
       id: s.id, hed: s.hed, dek: s.dek, cat: s.cat, date: s.date,
-      what: s.answer?.what || "", href: `/story/${s.id}/`,
+      what: s.answer?.what || "", href: `/story/${s.id}/`, video: Boolean(s.video),
     })),
   });
 }
@@ -76,8 +76,9 @@ for (const sec of SECTIONS) {
     frame.style.setProperty('--rc',c.color);
     secEl.textContent=c.name;
     bars.innerHTML=c.items.map(function(_,i){return '<i class="'+(i<si?'done':(i===si?'cur':''))+'"><b></b></i>';}).join('');
-    body.innerHTML='<div class="rv-eyebrow">'+esc(it.cat)+' &middot; '+esc(it.date)+'</div><h2 class="rv-hed">'+esc(it.hed)+'</h2><p class="rv-dek">'+esc(it.dek)+'</p>'+(it.what?'<div class="rv-what"><b>What happened</b><span>'+esc(it.what)+'</span></div>':'');
+    body.innerHTML='<div class="rv-eyebrow">'+(it.video?'&#9654; Video &middot; ':'')+esc(it.cat)+' &middot; '+esc(it.date)+'</div><h2 class="rv-hed">'+esc(it.hed)+'</h2><p class="rv-dek">'+esc(it.dek)+'</p>'+(it.what?'<div class="rv-what"><b>What happened</b><span>'+esc(it.what)+'</span></div>':'');
     read.setAttribute('href',it.href);
+    read.innerHTML=it.video?'Watch the video &rarr;':'Read the full story &rarr;';
     var cur=bars.querySelector('.cur b');
     if(cur&&!reduce)cur.addEventListener('animationend',next);
   }
