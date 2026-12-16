@@ -38,7 +38,10 @@
 
 import { SAMPLE_STORIES } from "./sample-data.js";
 import { SECTIONS, findSectionId } from "./sections.js";
+import { slugify } from "./slugify.js";
 import { toVideo, parseVideoUrl, videoPlayerHtml } from "./video.js";
+
+export { slugify };
 
 // Every story is credited to the publication itself.
 export const BYLINE = "Kilode News";
@@ -70,15 +73,6 @@ export async function getContentSource() {
 // ---------------------------------------------------------------------------
 // Small helpers
 // ---------------------------------------------------------------------------
-export function slugify(text) {
-  return String(text ?? "")
-    .toLowerCase()
-    .normalize("NFKD")
-    .replace(/[\u0300-\u036f]/g, "") // strip accents: "Kilodé" -> "kilode"
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/(^-|-$)/g, "");
-}
-
 function escAttr(s) {
   return String(s ?? "")
     .replace(/&/g, "&amp;")

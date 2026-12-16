@@ -1,6 +1,7 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
 import sitemap from '@astrojs/sitemap';
+import backOffice from './backoffice/integration.js';
 
 // Kilode News - Astro configuration.
 //
@@ -13,5 +14,7 @@ export default defineConfig({
     // Generates /sitemap-index.xml automatically at every build, listing every
     // page so search engines can find them. No effort needed from you.
     sitemap(),
+    // The upload page at /admin. Exists only in `npm run dev`, never in a build.
+    backOffice(),
   ],
 });

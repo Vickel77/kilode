@@ -294,6 +294,42 @@ Once live, publishing a story is:
 2. Fill the form, click Publish.
 3. Wait a minute. The site rebuilds itself and the story is live.
 
+### Uploading stories from JSON files (the back office)
+
+With `npm run dev` running, open http://localhost:4321/admin, drop in one or
+more `.json` or `.zip` files, look over the list, and press Import.
+
+**One-time setup.** In Contentful, open Settings > CMA tokens, create a personal
+access token, and add it to `.env` as `CONTENTFUL_MANAGEMENT_TOKEN=...`. Keep it
+secret, and do not add it to your web host: only your own computer needs it.
+
+Then choose a username and password for the page, also in `.env`. It stays locked
+until both are set:
+
+```
+ADMIN_USERNAME=...
+ADMIN_PASSWORD="..."
+```
+
+Put the password in double quotes, and avoid `$`, `"` and `\` in it. Five wrong
+tries lock the page for 30 seconds.
+
+**Files it reads:** Contentful exports, Contentful entries (one or a list),
+Contentful API responses, and Kilode stories (`hed`, `dek`, `cat`, `answer`,
+`body` blocks) or simple `{ "title": ..., "body": ... }` stories.
+
+- Stories are saved as **drafts** unless you tick "Publish straight away".
+- A story already in Contentful (same ID or slug) is left alone unless you choose
+  "update it". Updating replaces only the fields in the file, so a cover image
+  you added by hand stays.
+- **Stories with images in one go:** put the JSON files and the image folder in
+  one `.zip` and upload that. Each image record names its picture with
+  `"localPath": "images/photo.jpg"` (see `upload/kilode-import.zip`).
+- Images in a Contentful export are copied over from their web address. The content model is not changed.
+
+The page exists only in `npm run dev`, and only on the computer running it. It is
+never part of the built site.
+
 To change the **design** (not content), edit the project, see it in
 `npm run dev`, then push to GitHub, and the host rebuilds. Content goes through
 Contentful; design goes through the project.
@@ -308,6 +344,7 @@ Contentful; design goes through the project.
 - `src/lib/sample-data.js`: the 37 sample stories (fictional), with their answer lines.
 - `src/layouts/Kilode.astro`: the shared page frame: data strip, ticker,
   header, nav, black footer, and the AdSense loader.
+- `backoffice/`: the JSON upload page at `/admin` (development only).
 - `src/components/Ad.astro`: one ad slot; placeholder until AdSense is set.
 - `src/components/Reel.astro`: the Top stories reel on the home page.
 - `src/components/StoryCard.astro`: one story card, used in grids.

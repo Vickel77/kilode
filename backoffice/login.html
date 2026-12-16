@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Sign in: Kilode back office</title>
+<link rel="stylesheet" href="/kilode.css">
+<style>
+  body{font-family:var(--sans);font-size:15px;line-height:1.5}
+  main{max-width:380px;margin:0 auto;padding:12vh 24px 60px}
+  h1{font-family:var(--serif);font-size:32px;font-weight:500;line-height:1.2;margin-bottom:22px}
+  label{display:block;font-weight:500;margin-top:16px}
+  input{display:block;width:100%;font:inherit;font-size:16px;padding:10px 12px;margin-top:5px;border:1px solid #C9BDA6;border-radius:7px;background:#fff;color:inherit}
+  button{font:inherit;font-weight:600;width:100%;margin-top:24px;background:var(--accent);color:#fff;border:0;border-radius:7px;padding:12px 20px;cursor:pointer}
+  button:disabled{background:#D8D0C2;color:#5C5346;cursor:default}
+  #error{color:#9B2616;margin-top:16px}
+  #error:empty{display:none}
+  input:focus-visible,button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+  <h1>Kilode back office</h1>
+  <form id="form" method="post">
+    <label>Username<input name="username" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus></label>
+    <label>Password<input name="password" type="password" autocomplete="current-password" required></label>
+    <p id="error" role="alert"></p>
+    <button id="go">Sign in</button>
+  </form>
+</main>
+<script type="module">
+const form = document.getElementById("form");
+const error = document.getElementById("error");
+const go = document.getElementById("go");
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  error.textContent = "";
+  go.disabled = true;
+  try {
+    const res = await fetch("/admin/api/login", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(Object.fromEntries(new FormData(form))),
+    });
+    if (res.ok) return location.reload();
+    error.textContent = (await res.json()).error;
+    form.password.select();
+  } catch {
+    error.textContent = "The back office is not answering. Is npm run dev still running?";
+  }
+  go.disabled = false;
+});
+</script>
+</body>
+</html>

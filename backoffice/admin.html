@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Kilode back office</title>
+<link rel="stylesheet" href="/kilode.css">
+<style>
+  body{font-family:var(--sans);font-size:15px;line-height:1.5}
+  main{max-width:900px;margin:0 auto;padding:36px 24px 140px}
+  h1{font-family:var(--serif);font-size:32px;font-weight:500;line-height:1.2}
+  .top-line{display:flex;align-items:baseline;justify-content:space-between;gap:16px}
+  .where{color:var(--soft);margin-top:4px}
+  .notice{background:var(--surface);border-radius:8px;padding:16px 18px;margin-top:22px}
+  .notice.bad{background:#FBECE9;color:#6E1F14}
+  .notice ol{margin:8px 0 0 20px}
+  .notice code{font-family:var(--mono);font-size:13px}
+  [hidden]{display:none!important}
+  .drop{display:block;border:2px dashed #C9BDA6;border-radius:10px;padding:38px 20px;text-align:center;margin-top:22px;cursor:pointer}
+  .drop:hover,.drop.over{border-color:var(--accent);background:var(--surface)}
+  .drop:focus-within{outline:3px solid var(--accent);outline-offset:2px}
+  .drop b{display:block;font-size:17px}
+  .drop span{color:var(--soft)}
+  .file{margin-top:30px}
+  .file-top{display:flex;align-items:baseline;gap:12px;border-bottom:1px solid var(--line);padding-bottom:8px}
+  .file-top h2{font-size:16px;font-weight:600;flex:1;overflow-wrap:anywhere;min-width:0}
+  .file-top span{color:var(--soft);white-space:nowrap}
+  button{font:inherit;cursor:pointer}
+  .link{background:none;border:0;color:var(--accent);text-decoration:underline;padding:4px}
+  .row{display:grid;grid-template-columns:20px minmax(0,1fr) auto;gap:4px 12px;padding:11px 0;border-bottom:1px solid var(--line)}
+  .row input{width:17px;height:17px;margin-top:3px;accent-color:var(--accent)}
+  .row label{font-weight:500;overflow-wrap:anywhere}
+  .row .sub{grid-column:2/-1;color:var(--soft);font-size:13.5px;overflow-wrap:anywhere}
+  .row .sub.err{color:#9B2616}
+  .state{font-size:13.5px;color:var(--soft);white-space:nowrap}
+  .state.good{color:#1B5E43;font-weight:600}
+  .state.err{color:#9B2616;font-weight:600}
+  .bar{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line)}
+  .bar-in{max-width:900px;margin:0 auto;padding:14px 24px;display:flex;flex-wrap:wrap;align-items:center;gap:10px 22px}
+  .bar select{font:inherit;padding:6px 8px;border:1px solid #C9BDA6;border-radius:6px;background:#fff;color:inherit}
+  .bar input{accent-color:var(--accent);width:16px;height:16px;vertical-align:-2px;margin-right:5px}
+  .go{margin-left:auto;background:var(--accent);color:#fff;border:0;border-radius:7px;padding:11px 20px;font-weight:600}
+  .go:disabled{background:#D8D0C2;color:#5C5346;cursor:not-allowed}
+  button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+</style>
+</head>
+<body>
+<main>
+  <div class="top-line"><h1>Upload stories</h1><button class="link" id="signout" type="button">Sign out</button></div>
+  <p class="where" id="where">Connecting to Contentful…</p>
+  <div class="notice" id="setup" hidden>
+    <b>One step left before you can import</b>
+    <ol>
+      <li>In Contentful, open Settings, then CMA tokens, and create a personal access token.</li>
+      <li>Add it to the project's <code>.env</code> file: <code>CONTENTFUL_MANAGEMENT_TOKEN=your-token</code></li>
+      <li>Reload this page.</li>
+    </ol>
+    <p style="margin-top:8px">You can already add files below to check them.</p>
+  </div>
+  <div class="notice bad" id="error" role="alert" hidden></div>
+
+  <label class="drop" id="drop">
+    <b>Drop JSON or ZIP files here, or click to choose</b>
+    <span>To bring images too, zip the JSON and images together. Nothing is sent to Contentful until you press Import.</span>
+    <input type="file" id="picker" class="sr-only" accept=".json,.zip,application/json,application/zip" multiple>
+  </label>
+
+  <p id="summary" role="status" style="margin-top:18px"></p>
+  <div id="files"></div>
+</main>
+
+<div class="bar" id="bar" hidden><div class="bar-in">
+  <label>If a story already exists:
+    <select id="existing">
+      <option value="skip">leave it alone</option>
+      <option value="update">update it</option>
+    </select>
+  </label>
+  <label><input type="checkbox" id="publish">Publish straight away</label>
+  <button class="go" id="go">Import</button>
+</div></div>
+
+<script type="module">
+const $ = (id) => document.getElementById(id);
+let files = [];        // [{ name, text }] or, for a zip, [{ name, zip }]
+let checked = [];      // what the server made of them
+let off = new Set();   // rows the editor unticked, as "file:item"
+let progress = {};     // key -> latest import event
+let status = { connected: false, canCheck: false };
+let busy = false;
+let finished = false;
+let checkRun = 0;
+
+// Builds elements with text only, so nothing inside a file can run as code.
+function el(tag, props = {}, ...children) {
+  const n = Object.assign(document.createElement(tag), props);
+  n.append(...children.filter((c) => c !== null));
+  return n;
+}
+function showError(message) {
+  $("error").textContent = message || "";
+  $("error").hidden = !message;
+}
+const plural = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
+
+async function post(path, body) {
+  const res = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Something went wrong. Is npm run dev still running?");
+  return res;
+}
+
+async function connect() {
+  try {
+    status = await (await fetch("/admin/api/status")).json();
+  } catch {
+    status = { error: "The back office is not answering. Is npm run dev still running?" };
+  }
+  $("where").textContent = status.canCheck
+    ? `Contentful space ${status.space}, ${status.environment} environment`
+    : "Not connected to Contentful";
+  $("setup").hidden = !status.canCheck || status.connected;
+  if (status.error) showError(status.error);
+}
+
+const toBase64 = (file) => new Promise((resolve, reject) => {
+  const reader = new FileReader();
+  reader.onload = () => resolve(reader.result.slice(reader.result.indexOf(",") + 1));
+  reader.onerror = () => reject(reader.error);
+  reader.readAsDataURL(file);
+});
+
+async function addFiles(list) {
+  if (busy) return;
+  const picked = [...list];
+  const isZip = (f) => /\.zip$/i.test(f.name);
+  const usable = picked.filter((f) => /\.json$/i.test(f.name) || f.type === "application/json" || isZip(f));
+  const others = picked.length - usable.length;
+  if (finished) reset();
+  for (const f of usable) {
+    const entry = isZip(f) ? { name: f.name, zip: await toBase64(f) } : { name: f.name, text: await f.text() };
+    if (!files.some((x) => x.name === entry.name && x.text === entry.text && x.zip === entry.zip)) files.push(entry);
+  }
+  await check();
+  if (others) showError(`${plural(others, "file was", "files were")} left out: only .json and .zip files can be uploaded.`);
+}
+
+function reset() {
+  files = []; checked = []; progress = {}; off.clear(); finished = false;
+}
+
+async function check() {
+  const run = ++checkRun;
+  showError("");
+  if (!files.length) { checked = []; return render(); }
+  $("summary").textContent = "Checking files…";
+  $("go").disabled = true;
+  try {
+    const data = await (await post("/admin/api/check", { files })).json();
+    if (run !== checkRun) return; // a newer check has started
+    checked = data.files;
+  } catch (err) {
+    if (run !== checkRun) return;
+    checked = [];
+    files = [];
+    showError(err.message);
+  }
+  render();
+}
+
+const updating = () => $("existing").value === "update";
+const allItems = () => checked.flatMap((f) => f.items);
+// An image already in Contentful only needs attention if it still has to be published.
+const importable = (i) => !i.errors.length && (!i.existing
+  || (i.kind === "asset" ? i.existing === "draft" && $("publish").checked : updating()));
+const selected = () => allItems().filter((i) => importable(i) && !off.has(i.key));
+
+function stateOf(item) {
+  const p = progress[item.key];
+  if (p) {
+    return {
+      working: ["Working…", ""], created: [item.kind === "asset" ? "Added" : "Saved as draft", "good"], updated: ["Updated", "good"],
+      published: ["Published", "good"], skipped: ["Skipped", ""], failed: ["Problem", "err"],
+    }[p.state];
+  }
+  if (item.errors.length) return ["Cannot import", "err"];
+  if (item.existing) return [`Already in Contentful (${item.existing})`, ""];
+  return [status.connected ? "New" : "Looks good", ""];
+}
+
+function row(item) {
+  const can = importable(item);
+  const box = el("input", { type: "checkbox", id: `r${item.key}`, checked: can && !off.has(item.key), disabled: !can || busy || finished });
+  box.onchange = () => { box.checked ? off.delete(item.key) : off.add(item.key); renderBar(); };
+  const [word, tone] = stateOf(item);
+  const p = progress[item.key];
+  const label = el("label", { htmlFor: box.id, textContent: item.title });
+  const state = el("span", { className: `state ${tone}` });
+  if (p?.url) state.append(el("a", { href: p.url, target: "_blank", rel: "noopener", textContent: word }));
+  else state.textContent = word;
+
+  const r = el("div", { className: "row" }, box, label, state);
+  const about = item.kind === "asset" ? "Image or file" : item.section || item.contentType;
+  if (about) r.append(el("div", { className: "sub", textContent: about }));
+  if (p?.message) r.append(el("div", { className: `sub ${p.state === "failed" ? "err" : ""}`, textContent: p.message }));
+  if (!p) for (const e of item.errors) r.append(el("div", { className: "sub err", textContent: e }));
+  for (const w of item.warnings) r.append(el("div", { className: "sub", textContent: w }));
+  if (!p && !item.errors.length && item.missing.length) {
+    r.append(el("div", { className: "sub", textContent: `Needed before publishing: ${item.missing.join(", ")}.` }));
+  }
+  return r;
+}
+
+function render() {
+  $("files").replaceChildren(...checked.map((file, n) => {
+    const remove = el("button", { className: "link", type: "button", textContent: "Remove", disabled: busy });
+    remove.setAttribute("aria-label", `Remove ${file.name}`);
+    remove.onclick = () => { files.splice(n, 1); off.clear(); check(); };
+    return el("section", { className: "file" },
+      el("div", { className: "file-top" },
+        el("h2", { textContent: file.name }),
+        el("span", { textContent: file.error ? "" : plural(file.items.length, "item") }),
+        finished ? null : remove),
+      file.error ? el("p", { className: "notice bad", textContent: file.error }) : null,
+      ...file.notes.map((t) => el("p", { className: "where", textContent: t })),
+      ...file.items.map(row));
+  }));
+  renderBar();
+}
+
+function renderBar() {
+  const items = allItems();
+  const n = selected().length;
+  $("bar").hidden = !items.length;
+  $("existing").disabled = $("publish").disabled = busy || finished;
+  $("go").textContent = busy ? "Importing…" : finished ? "Upload more"
+    : `Import ${plural(n, "item")}${$("publish").checked ? " and publish" : n === 1 ? " as a draft" : " as drafts"}`;
+  $("signout").disabled = busy;
+  $("go").disabled = busy || (!finished && (!n || !status.connected));
+  if (busy || finished) return;
+  const bad = items.filter((i) => i.errors.length).length;
+  const there = items.filter((i) => i.existing && !i.errors.length).length;
+  $("summary").textContent = items.length
+    ? [`${plural(items.length, "item")} found`, there && `${there} already in Contentful`, bad && `${bad} cannot be imported`].filter(Boolean).join(", ") + "."
+    : "";
+}
+
+async function runImport() {
+  const keys = selected().map((i) => i.key);
+  busy = true; progress = {}; showError(""); $("summary").textContent = "Importing…"; render();
+  let completed = false;
+  try {
+    const res = await post("/admin/api/import", { files, keys, existing: $("existing").value, publish: $("publish").checked });
+    const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+    let buffer = "";
+    for (;;) {
+      const { value, done } = await reader.read();
+      if (done) break;
+      buffer += value;
+      const lines = buffer.split("\n");
+      buffer = lines.pop();
+      for (const line of lines.filter(Boolean)) {
+        const event = JSON.parse(line);
+        if (event.error) throw new Error(event.error);
+        if (event.done) completed = true;
+        else progress[event.key] = event;
+      }
+      render();
+    }
+    if (!completed) throw new Error("The import stopped early. Upload the files again to see what is already in Contentful.");
+  } catch (err) {
+    showError(err.message);
+  }
+  busy = false; finished = true;
+  const count = (...s) => Object.values(progress).filter((p) => s.includes(p.state)).length;
+  const bits = [
+    count("published") && `${count("published")} published`, count("created") && `${count("created")} added as draft`,
+    count("updated") && `${count("updated")} updated`, count("skipped") && `${count("skipped")} skipped`,
+    count("failed") && plural(count("failed"), "problem"),
+  ].filter(Boolean);
+  $("summary").textContent = bits.length ? `Finished: ${bits.join(", ")}.` : "Nothing was imported.";
+  render();
+}
+
+$("picker").onchange = (e) => { addFiles(e.target.files).then(() => { e.target.value = ""; }); };
+$("existing").onchange = render;
+$("publish").onchange = render;
+$("go").onclick = () => {
+  if (finished) { reset(); $("summary").textContent = ""; render(); $("picker").focus(); window.scrollTo(0, 0); }
+  else runImport();
+};
+// Listen on the whole window: a file dropped beside the box should not replace the page.
+for (const type of ["dragenter", "dragover", "dragleave", "drop"]) {
+  window.addEventListener(type, (e) => {
+    e.preventDefault();
+    $("drop").classList.toggle("over", type === "dragenter" || type === "dragover");
+    if (type === "drop") addFiles(e.dataTransfer.files);
+  });
+}
+window.addEventListener("beforeunload", (e) => { if (busy) e.preventDefault(); });
+$("signout").onclick = async () => {
+  try {
+    await post("/admin/api/logout", {});
+    location.reload();
+  } catch (err) {
+    showError(err.message);
+  }
+};
+connect();
+</script>
+</body>
+</html>

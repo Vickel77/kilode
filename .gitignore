@@ -8,7 +8,7 @@ dist/
 # secrets - never commit these
 .env
 .env.production
-
+upload/
 # editor and OS files
 .DS_Store
 .vscode/*
