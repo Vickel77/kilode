@@ -53,7 +53,7 @@
     <b>One step left before you can import</b>
     <ol>
       <li>In Contentful, open Settings, then CMA tokens, and create a personal access token.</li>
-      <li>Add it to the project's <code>.env</code> file: <code>CONTENTFUL_MANAGEMENT_TOKEN=your-token</code></li>
+      <li>Add it as <code>CONTENTFUL_MANAGEMENT_TOKEN</code>: on the live site in Vercel (Settings, then Environment Variables, then redeploy), or locally in the project's <code>.env</code> file (then restart <code>npm run dev</code>).</li>
       <li>Reload this page.</li>
     </ol>
     <p style="margin-top:8px">You can already add files below to check them.</p>
@@ -104,9 +104,23 @@ function showError(message) {
 }
 const plural = (n, one, many = one + "s") => `${n} ${n === 1 ? one : many}`;
 
+// Vercel turns away anything over 4.5 MB, so say so before sending.
+const LIVE_LIMIT = 4.4 * 1024 * 1024;
+const isLocal = ["localhost", "127.0.0.1", "[::1]"].includes(location.hostname);
+
 async function post(path, body) {
-  const res = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || "Something went wrong. Is npm run dev still running?");
+  const data = JSON.stringify(body);
+  if (!isLocal && data.length > LIVE_LIMIT) {
+    throw new Error(`These files come to ${(data.length / 1048576).toFixed(1)} MB, and the live site takes up to 4 MB at a time. Upload fewer files at once, or split the zip into smaller ones.`);
+  }
+  let res;
+  try {
+    res = await fetch(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: data });
+  } catch {
+    throw new Error("Could not reach the back office. Check your connection and try again.");
+  }
+  if (res.status === 413) throw new Error("That is too large to send in one go. Upload fewer files at once.");
+  if (!res.ok) throw new Error((await res.json().catch(() => ({}))).error || `Something went wrong (error ${res.status}). Try again.`);
   return res;
 }
 
@@ -114,7 +128,7 @@ async function connect() {
   try {
     status = await (await fetch("/admin/api/status")).json();
   } catch {
-    status = { error: "The back office is not answering. Is npm run dev still running?" };
+    status = { error: "The back office is not answering. Check your connection and reload." };
   }
   $("where").textContent = status.canCheck
     ? `Contentful space ${status.space}, ${status.environment} environment`

@@ -47,7 +47,7 @@ form.addEventListener("submit", async (e) => {
     error.textContent = (await res.json()).error;
     form.password.select();
   } catch {
-    error.textContent = "The back office is not answering. Is npm run dev still running?";
+    error.textContent = "Could not reach the back office. Check your connection and try again.";
   }
   go.disabled = false;
 });

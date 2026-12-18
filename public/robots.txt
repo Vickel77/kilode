@@ -4,5 +4,6 @@
 # your real domain when you go live.
 User-agent: *
 Allow: /
+Disallow: /admin
 
 Sitemap: https://kilodenews.com/sitemap-index.xml
