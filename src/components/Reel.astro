@@ -10,6 +10,11 @@
 // ============================================================================
 import { SECTIONS } from "../lib/sections.js";
 import { bySection, leadOf } from "../lib/content.js";
+import { imageUrl } from "../lib/render.js";
+
+// The picture behind a card: the cover image, else a video's thumbnail.
+const picture = (s, width) => imageUrl(s.image, width) || s.video?.thumb || "";
+const cssUrl = (u) => `url("${encodeURI(u).replace(/"/g, "%22")}")`;
 
 const DEFAULT_COLOR = "#8A2B1E";
 const reel = [];
@@ -25,6 +30,8 @@ for (const sec of SECTIONS) {
     items: picks.map((s) => ({
       id: s.id, hed: s.hed, dek: s.dek, cat: s.cat, date: s.date,
       what: s.answer?.what || "", href: `/story/${s.id}/`, video: Boolean(s.video),
+      img: picture(s, 1000),
+      thumb: picture(s, 480),
     })),
   });
 }
@@ -35,7 +42,11 @@ for (const sec of SECTIONS) {
       <div class="reel-head"><h2>Top stories</h2><span>Tap a card to watch</span></div>
       <div class="reel-row">
         {reel.map((c) => (
-          <button class="reel-tile" type="button" style={`--rc:${c.color}`} aria-label={`${c.name}: top stories. Open`}>
+          <button
+            class={`reel-tile${c.items[0].thumb ? " has-img" : ""}`}
+            type="button"
+            style={`--rc:${c.color}${c.items[0].thumb ? `;--img:${cssUrl(c.items[0].thumb)}` : ""}`}
+            aria-label={`${c.name}: top stories. Open`}>
             <span class="rt-top"><span class="rt-bars">{c.items.map(() => <i></i>)}</span><span class="rt-sec">{c.name}</span></span>
             <span class="rt-bot"><span class="rt-hed">{c.items[0].hed}</span><span class="rt-more">{c.items.length} stories</span></span>
           </button>
@@ -74,6 +85,9 @@ for (const sec of SECTIONS) {
   function render(){
     var c=R[ci],it=c.items[si];
     frame.style.setProperty('--rc',c.color);
+    frame.classList.toggle('has-img',!!it.img);
+    if(it.img)frame.style.setProperty('--img','url("'+encodeURI(it.img).replace(/"/g,'%22')+'")');else frame.style.removeProperty('--img');
+    var after=c.items[si+1];if(after&&after.img)(new Image()).src=after.img; /* ready before the next tap */
     secEl.textContent=c.name;
     bars.innerHTML=c.items.map(function(_,i){return '<i class="'+(i<si?'done':(i===si?'cur':''))+'"><b></b></i>';}).join('');
     body.innerHTML='<div class="rv-eyebrow">'+(it.video?'&#9654; Video &middot; ':'')+esc(it.cat)+' &middot; '+esc(it.date)+'</div><h2 class="rv-hed">'+esc(it.hed)+'</h2><p class="rv-dek">'+esc(it.dek)+'</p>'+(it.what?'<div class="rv-what"><b>What happened</b><span>'+esc(it.what)+'</span></div>':'');

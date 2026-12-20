@@ -1,6 +1,5 @@
 // @ts-check
 import { defineConfig } from 'astro/config';
-import sitemap from '@astrojs/sitemap';
 import vercel from '@astrojs/vercel';
 
 // Kilode News - Astro configuration.
@@ -10,12 +9,9 @@ import vercel from '@astrojs/vercel';
 // example 'https://kilodenews.com'. Everything else updates itself.
 export default defineConfig({
   site: 'https://kilodenews.com',
-  // Every page is still built as a static file. The Vercel adapter adds the one
-  // exception: the back office at /admin, which runs as a server function.
+  // Pages are rendered on Vercel when visitors ask for them, with the latest
+  // stories from Contentful, so publishing needs no rebuild. Vercel caches
+  // each page for a minute (see src/middleware.js) to keep the site fast.
+  output: 'server',
   adapter: vercel({ maxDuration: 300 }),
-  integrations: [
-    // Generates /sitemap-index.xml automatically at every build, listing every
-    // page so search engines can find them. No effort needed from you.
-    sitemap(),
-  ],
 });

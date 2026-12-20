@@ -12,6 +12,7 @@
 import { utimes } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { getSecret } from "astro:env/server";
+import { forgetStories } from "../src/lib/content.js";
 import adminPage from "./admin.html?raw";
 import loginPage from "./login.html?raw";
 import { credentialsFrom, isSignedIn, signIn, signOut } from "./auth.js";
@@ -119,9 +120,12 @@ function sameSite(origin, host) {
   }
 }
 
-// In `npm run dev` the site loads its stories once; touching the file reloads
-// them so new drafts show. The live site updates when Contentful publishes.
+// After an import, make the next page show the new stories. In `npm run dev`,
+// touching the file also reloads any open page.
 async function refreshLocalSite() {
+  // The public pages keep stories in memory for a minute; drop that copy so
+  // the import shows up on the next page this server renders.
+  forgetStories();
   if (!import.meta.env.DEV) return;
   const file = fileURLToPath(new URL("../src/lib/content.js", import.meta.url));
   const now = new Date();

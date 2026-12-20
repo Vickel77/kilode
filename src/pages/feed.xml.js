@@ -1,4 +1,4 @@
-// Generates /feed.xml at build time from the current stories.
+// Serves /feed.xml from the current stories, rendered on request.
 import { getOrderedStories, BYLINE } from "../lib/content.js";
 import { SECTIONS } from "../lib/sections.js";
 

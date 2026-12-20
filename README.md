@@ -18,7 +18,7 @@ chapter "Deploying the Finished Kilode Project").
 2. Run it right now (no Contentful needed)
 3. Connect Contentful
 4. Put it live on the internet
-5. Rebuild automatically when you publish (webhook)
+5. How new stories go live (no rebuild needed)
 6. Connect your own domain
 7. The three blanks you fill in
 8. Turn on the forms
@@ -151,12 +151,12 @@ CONTENTFUL_PREVIEW_TOKEN=...
 
 **f. Restart** with `npm run dev`.
 
-In `npm run dev` the site uses the Preview API, so **drafts show up** too. A
-build (`npm run build`, and your host) shows only **published** stories. Add
-`CONTENTFUL_PREVIEW=false` to `.env` to hide drafts in dev as well. If
-Contentful has no articles yet, the samples keep showing (a warning is
-printed). If Contentful cannot be reached during a build, the build fails on
-purpose, so the samples are never deployed by accident.
+In `npm run dev` the site uses the Preview API, so **drafts show up** too. The
+live site shows only **published** stories. Add `CONTENTFUL_PREVIEW=false` to
+`.env` to hide drafts in dev as well. If Contentful has no articles yet, the
+samples keep showing (a warning is printed). On the live site, if Contentful
+cannot be reached, the last stories that loaded keep showing; the samples are
+never shown there by accident.
 
 Reading time is worked out from the body. Cover images, images placed inside
 the body, and links to other articles inside the body are all shown.
@@ -183,30 +183,33 @@ git push -u origin main
 Confirm on GitHub that your files are there, and that `.env` is NOT (its absence
 is correct; it means your keys stayed private).
 
-**b. Connect a host.** Sign in to Netlify (https://netlify.com) or Cloudflare
-Pages. Choose to create a site from your GitHub repository. The host detects
-Astro and fills in the build settings (build command `npm run build`, output
-folder `dist`).
+**b. Connect Vercel.** Sign in to Vercel (https://vercel.com) and import your
+GitHub repository. Vercel detects Astro and fills in the build settings. The
+site is set up for Vercel (`@astrojs/vercel` in `astro.config.mjs`), because
+its pages are made on request with the latest stories.
 
-**c. Give the host your keys.** In the host's site settings, find "environment
-variables" and add the same three Contentful values. This is how the build
-reaches Contentful. (Never put keys in a committed file.)
+**c. Give Vercel your keys.** In the project's Settings > Environment
+Variables, add the same three Contentful values. The live pages read them each
+time they load stories. (Never put keys in a committed file.)
 
 **d. Deploy.** The host builds and serves your site at a live address.
 
 ---
 
-## 5. Rebuild automatically when you publish (webhook)
+## 5. How new stories go live (no rebuild needed)
 
-So a new story goes live on its own:
+Pages are made on Vercel when someone visits, using the latest published
+stories from Contentful. Publish in Contentful and the story is live within
+about two minutes, with no rebuild and no webhook.
 
-1. In your host, create a "build hook" (Netlify: Build & deploy settings;
-   Cloudflare: project settings). It gives you a special URL. Copy it.
-2. In Contentful, go to Settings > Webhooks, add a webhook, paste that URL in,
-   name it "Rebuild on publish", and save.
+Why "about two minutes" and not instantly: to keep the site fast and stay
+within Contentful's API allowance, each finished page is cached by Vercel for
+60 seconds (`src/middleware.js`), and the server keeps one copy of the stories
+for 60 seconds (`STORIES_TTL_MS` in `src/lib/content.js`). Lower both for
+faster updates, at the cost of more Contentful requests.
 
-Now, publishing in Contentful triggers a rebuild, and your story is live within
-a minute or two, with no files and no commands.
+You only redeploy when the code changes, or after changing an environment
+variable in Vercel (the forms and ads keys below are read at build time).
 
 ---
 
@@ -280,7 +283,8 @@ connect advertising.
 
 ## 10. The sitemap
 
-Already on. Every build generates `/sitemap-index.xml` listing all pages, and
+Already on. `/sitemap-index.xml` lists every page, including stories as soon
+as they are published (`src/pages/sitemap-0.xml.js`), and
 `robots.txt` points search engines to it. Just update the domain in
 `astro.config.mjs` and `public/robots.txt` to your real one.
 
@@ -292,7 +296,7 @@ Once live, publishing a story is:
 
 1. Open Contentful, add a new Article.
 2. Fill the form, click Publish.
-3. Wait a minute. The site rebuilds itself and the story is live.
+3. Wait a minute or two. The story is live, no rebuild needed.
 
 ### Uploading stories from JSON or ZIP files (the back office)
 
@@ -332,8 +336,8 @@ Contentful API responses, and Kilode stories (`hed`, `dek`, `cat`, `answer`,
 - **On the live site, one upload can be up to 4 MB** (a Vercel limit). For a
   bigger batch, split it into several zips, or use `npm run dev`, which takes
   up to 50 MB.
-- Published stories appear on the live site after it rebuilds (see the webhook
-  in section 5). Drafts never appear there.
+- Published stories appear on the live site within about two minutes (see
+  section 5). Drafts never appear there.
 
 To change the **design** (not content), edit the project, see it in
 `npm run dev`, then push to GitHub, and the host rebuilds. Content goes through
@@ -374,8 +378,9 @@ there.
 **A field is empty on the site.** Check the field's identifier in Contentful
 matches exactly (including capital letters) the names in `src/lib/content.js`.
 
-**A change is not showing.** Do a hard refresh (Shift + reload). If you use the
-GitHub method, confirm the host finished rebuilding (a minute or two).
+**A change is not showing.** Stories take up to about two minutes (section 5).
+For a code change, confirm the host finished redeploying, then do a hard
+refresh (Shift + reload).
 
 **Forms or ads not working.** They are off until you add their keys to `.env`
 (steps 8 and 9). Until then they show their "not connected" or placeholder

@@ -36,6 +36,7 @@
 //   video     { provider, id, url, embedUrl, thumb, ... } or null (see video.js)
 // ============================================================================
 
+import { getSecret } from "astro:env/server";
 import { SAMPLE_STORIES } from "./sample-data.js";
 import { SECTIONS, findSectionId } from "./sections.js";
 import { slugify } from "./slugify.js";
@@ -46,20 +47,24 @@ export { slugify };
 // Every story is credited to the publication itself.
 export const BYLINE = "Kilode News";
 
-// --- Contentful settings, read from the environment (the .env file). --------
-const env = import.meta.env;
-const SPACE_ID = env.CONTENTFUL_SPACE_ID;
-const DELIVERY_TOKEN = env.CONTENTFUL_DELIVERY_TOKEN;
-const PREVIEW_TOKEN = env.CONTENTFUL_PREVIEW_TOKEN;
-const ENVIRONMENT = env.CONTENTFUL_ENVIRONMENT || "master";
-const CONTENT_TYPE = env.CONTENTFUL_CONTENT_TYPE || "article";
+// --- Contentful settings, read from the environment. ------------------------
+// getSecret reads them when the page runs (the .env file in development, the
+// project's environment variables on Vercel), so they are never baked into
+// the built files.
+const DEV = import.meta.env.DEV;
+const secret = (name) => getSecret(name);
+const SPACE_ID = secret("CONTENTFUL_SPACE_ID");
+const DELIVERY_TOKEN = secret("CONTENTFUL_DELIVERY_TOKEN");
+const PREVIEW_TOKEN = secret("CONTENTFUL_PREVIEW_TOKEN");
+const ENVIRONMENT = secret("CONTENTFUL_ENVIRONMENT") || "master";
+const CONTENT_TYPE = secret("CONTENTFUL_CONTENT_TYPE") || "article";
 
-// Drafts (the Preview API) are shown in `npm run dev` by default, and never in
-// a production build unless you set CONTENTFUL_PREVIEW=true. Set it to "false"
-// to see only published stories while developing.
+// Drafts (the Preview API) are shown in `npm run dev` by default, and never on
+// the live site unless you set CONTENTFUL_PREVIEW=true. Set it to "false" to
+// see only published stories while developing.
 const WANT_PREVIEW =
-  env.CONTENTFUL_PREVIEW === "true" ||
-  (env.DEV && env.CONTENTFUL_PREVIEW !== "false");
+  secret("CONTENTFUL_PREVIEW") === "true" ||
+  (DEV && secret("CONTENTFUL_PREVIEW") !== "false");
 
 const USING_CONTENTFUL = Boolean(SPACE_ID && (DELIVERY_TOKEN || PREVIEW_TOKEN));
 
@@ -333,17 +338,49 @@ async function loadFromContentful() {
 }
 
 // ---------------------------------------------------------------------------
-// LOADING THE STORIES (once per build / dev-server start)
+// LOADING THE STORIES
+// Pages are rendered when visitors ask for them, so stories are fetched from
+// Contentful while the site is running, not only when it is built. To keep
+// Contentful requests low, one copy is kept in memory for STORIES_TTL_MS and
+// shared by every page rendered in that time. Vercel's cache adds a second
+// layer in front (see src/middleware.js), so a newly published story is live
+// within about two minutes, with no rebuild.
+//
+// If Contentful cannot be reached, the last stories that loaded keep being
+// served rather than an error page.
 // ---------------------------------------------------------------------------
+const STORIES_TTL_MS = 60_000;
 let _promise = null;
+let _loadedAt = 0;
+let _lastGood = null;
 
 function samples() {
   return SAMPLE_STORIES.map((s) => ({ ...s, sections: s.sections || [s.section] }));
 }
 
 function loadStories() {
-  if (!_promise) _promise = doLoad();
+  const fresh = Date.now() - _loadedAt < STORIES_TTL_MS;
+  if (!_promise || !fresh) {
+    _loadedAt = Date.now();
+    _promise = doLoad().then(
+      (stories) => (_lastGood = stories),
+      (err) => {
+        _loadedAt = 0; // try again on the next request
+        if (_lastGood) {
+          console.warn(`[content] ${err.message}. Serving the last stories that loaded.`);
+          return _lastGood;
+        }
+        throw err;
+      }
+    );
+  }
   return _promise;
+}
+
+// Drops the copy in memory, so the next page fetches fresh stories. The back
+// office calls this after an import.
+export function forgetStories() {
+  _loadedAt = 0;
 }
 
 async function doLoad() {
@@ -360,13 +397,13 @@ async function doLoad() {
     }
     console.warn(
       "[content] Contentful is connected but has no articles yet" +
-        (WANT_PREVIEW ? "" : " (only PUBLISHED entries count in a build)") +
+        (WANT_PREVIEW ? "" : " (only PUBLISHED entries are shown)") +
         ". Showing the sample stories until you add some."
     );
   } catch (err) {
-    // In a production build, fail loudly rather than deploy the samples by
-    // accident (e.g. a mistyped token on the host).
-    if (!env.DEV) {
+    // On the live site, fail loudly rather than show the samples by accident
+    // (e.g. a mistyped token on the host).
+    if (!DEV) {
       throw new Error(`[content] Could not load stories from Contentful: ${err.message}`, { cause: err });
     }
     console.warn(`[content] Contentful request failed (${err.message}). Using sample stories in dev.`);

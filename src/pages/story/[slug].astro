@@ -1,19 +1,16 @@
 ---
 import Kilode from "../../layouts/Kilode.astro";
 import StoryCard from "../../components/StoryCard.astro";
-import { getAllStories, BYLINE, slugify } from "../../lib/content.js";
+import { getAllStories, getStory, BYLINE, slugify } from "../../lib/content.js";
 import { storyBodyHtml, coverStyle, coverAttrs, imageUrl } from "../../lib/render.js";
 import { videoPlayerHtml } from "../../lib/video.js";
 import { IC } from "../../lib/icons.js";
 import { SECTION_BY_ID } from "../../lib/sections.js";
 import Ad from "../../components/Ad.astro";
 
-export async function getStaticPaths() {
-  const all = await getAllStories();
-  return all.map((story) => ({ params: { slug: story.id }, props: { story } }));
-}
-
-const { story } = Astro.props;
+// Rendered on request, so a story is live as soon as it is published.
+const story = await getStory(Astro.params.slug);
+if (!story) return Astro.rewrite("/404");
 const all = await getAllStories();
 
 const sectionName = SECTION_BY_ID[story.section]?.name || "News";

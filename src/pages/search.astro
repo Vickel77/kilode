@@ -5,7 +5,7 @@ import { storyBodyHtml, imageUrl } from "../lib/render.js";
 import { SECTIONS } from "../lib/sections.js";
 
 const all = await getAllStories();
-// Build a lightweight search index at build time. Strip HTML from the body
+// Build a lightweight search index from the current stories. Strip HTML from the body
 // so the search text is plain words.
 const index = all.map((s) => {
   const bodyText = storyBodyHtml(s).replace(/<[^>]+>/g, " ");

@@ -2,6 +2,7 @@
 import { IC } from "../lib/icons.js";
 import { getOrderedStories } from "../lib/content.js";
 import { SECTIONS } from "../lib/sections.js";
+import { getRates, RATES_SOURCE } from "../lib/rates.js";
 
 // Props: title (browser tab), description, active (which nav item), section (for eyebrow colour)
 const { title = "Kilode News", description = "What is happening, and why it matters.", active = "" } = Astro.props;
@@ -9,6 +10,9 @@ const { title = "Kilode News", description = "What is happening, and why it matt
 // The ticker headlines: the newest across sections.
 const ordered = await getOrderedStories();
 const ticker = ordered.slice(0, 10).map((s) => ({ id: s.id, hed: s.hed }));
+
+// Naira exchange rates for the strip (null if the feed was unreachable).
+const rates = await getRates();
 
 const today = new Date().toLocaleDateString("en-GB", {
   weekday: "long", day: "numeric", month: "long", year: "numeric",
@@ -46,16 +50,24 @@ function navClass(name) {
 <body>
   <a href="#main" class="skip">Skip to content</a>
 
-  <!-- DATA STRIP: USD/NGN pinned; Brent + NGX roll on mobile -->
-  <div class="strip"><div class="wrap"><div class="strip-in">
-    <span class="it pin">USD/NGN <b>1,412</b> <span class="up">&#9650;0.6%</span></span>
-    <span class="sep pinsep"></span>
-    <div class="strip-roll"><div class="strip-track">
-      <span class="it">Brent <b>$79.20</b> <span class="down">&#9660;0.3%</span></span>
-      <span class="sep"></span>
-      <span class="it">NGX ASI <b>104,882</b> <span class="up">&#9650;1.1%</span></span>
-    </div></div>
-  </div></div></div>
+  <!-- DATA STRIP: naira exchange rates (src/lib/rates.js). USD/NGN pinned; the rest roll on mobile -->
+  {rates && (
+    <div class="strip"><div class="wrap"><div class="strip-in">
+      <span class="it pin">{rates.pairs[0].code}/NGN <b>{rates.pairs[0].naira}</b></span>
+      <span class="sep pinsep"></span>
+      <div class="strip-roll"><div class="strip-track">
+        {rates.pairs.slice(1).map((p) => (
+          <>
+            <span class="it">{p.code}/NGN <b>{p.naira}</b></span>
+            <span class="sep"></span>
+          </>
+        ))}
+        <span class="it src">
+          Mid-market rates, {rates.asOf} &middot;&nbsp;<a href={RATES_SOURCE.url} rel="noopener" target="_blank">Rates by {RATES_SOURCE.name}</a>
+        </span>
+      </div></div>
+    </div></div></div>
+  )}
 
   <!-- TICKER -->
   <div class="ticker"><span class="lbl">Latest</span><div class="ticker-vp"><div class="ticker-track" id="ticker"></div></div></div>

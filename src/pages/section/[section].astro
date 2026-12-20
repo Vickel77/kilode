@@ -4,14 +4,11 @@ import Kilode from "../../layouts/Kilode.astro";
 import StoryCard from "../../components/StoryCard.astro";
 import Ad from "../../components/Ad.astro";
 import { bySection, leadOf, catsIn, BYLINE, slugify } from "../../lib/content.js";
-import { SECTIONS, SECTION_BY_ID } from "../../lib/sections.js";
-
-export function getStaticPaths() {
-  return SECTIONS.map((s) => ({ params: { section: s.id } }));
-}
+import { SECTION_BY_ID } from "../../lib/sections.js";
 
 const { section } = Astro.params;
-const sec = SECTION_BY_ID[section];
+const sec = Object.hasOwn(SECTION_BY_ID, section) ? SECTION_BY_ID[section] : null;
+if (!sec) return Astro.rewrite("/404");
 const name = sec.name;
 const isChurch = sec.gold;
 const lead = await leadOf(section);

@@ -31,6 +31,8 @@ img{max-width:100%;display:block}
 .strip-in{display:flex;align-items:center;gap:22px;height:38px;overflow:hidden;white-space:nowrap}
 .strip .it{display:flex;align-items:center;gap:7px;flex-shrink:0}
 .strip .it b{color:#fff;font-weight:500}
+.strip .it.src{color:#B9C7BD;font-size:10.5px}
+.strip .it.src a{color:inherit;text-decoration:underline;text-underline-offset:2px}
 .strip .up{color:#7FD1A8}.strip .down{color:#E8968C}
 .strip .sep{width:1px;height:14px;background:rgba(255,255,255,.16);flex-shrink:0}
 .strip .live{display:flex;align-items:center;gap:6px;color:#F4C9A8}
@@ -282,6 +284,11 @@ main{min-height:60vh}
 .reel-tile.seen{box-shadow:0 0 0 2px var(--paper),0 0 0 4px var(--line)}
 @media(hover:hover){.reel-tile:hover{transform:translateY(-3px)}}
 .reel-tile:focus-visible{outline:3px solid var(--ink);outline-offset:5px}
+/* With a cover image: the picture sits under a dark wash, darkest where the
+   text is, so white type stays readable on any photo. The section colour
+   stays in the ring around the card and as a faint tint. */
+.reel-tile.has-img{background:linear-gradient(180deg,rgba(0,0,0,.55) 0%,rgba(0,0,0,.12) 30%,rgba(0,0,0,.35) 52%,rgba(0,0,0,.9) 100%),linear-gradient(0deg,color-mix(in srgb,var(--rc) 35%,transparent),color-mix(in srgb,var(--rc) 35%,transparent)),var(--img) center/cover no-repeat,var(--rc)}
+.reel-tile.has-img .rt-hed,.reel-tile.has-img .rt-sec,.reel-tile.has-img .rt-more{text-shadow:0 1px 3px rgba(0,0,0,.6)}
 .rt-bars{display:flex;gap:3px}
 .rt-bars i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.55)}
 .rt-sec{display:block;font-family:var(--mono);font-size:10.5px;line-height:1.3;letter-spacing:.12em;text-transform:uppercase;margin-top:9px}
@@ -293,6 +300,9 @@ main{min-height:60vh}
 .rv[hidden]{display:none!important}
 .rv-stage{display:flex;align-items:center;gap:18px}
 .rv-frame{--rc:#8A2B1E;position:relative;height:min(90vh,860px);aspect-ratio:10/16;max-width:96vw;border-radius:18px;overflow:hidden;color:#fff;display:flex;flex-direction:column;background:linear-gradient(165deg,rgba(255,255,255,.1),rgba(0,0,0,.42)),var(--rc);box-shadow:0 30px 80px rgba(0,0,0,.5);user-select:none;-webkit-user-select:none;touch-action:pan-y}
+.rv-frame.has-img{background:linear-gradient(180deg,rgba(0,0,0,.6) 0%,rgba(0,0,0,.15) 22%,rgba(0,0,0,.45) 45%,rgba(0,0,0,.92) 75%,rgba(0,0,0,.95) 100%),linear-gradient(0deg,color-mix(in srgb,var(--rc) 30%,transparent),color-mix(in srgb,var(--rc) 30%,transparent)),var(--img) center/cover no-repeat,var(--rc)}
+.rv-frame.has-img .rv-body{text-shadow:0 1px 4px rgba(0,0,0,.55)}
+.rv-frame.has-img .rv-what{background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .rv-bars{display:flex;gap:4px;padding:12px 14px 0}
 .rv-bars i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.32);overflow:hidden}
 .rv-bars i b{display:block;height:100%;width:0;background:#fff}
@@ -332,7 +342,7 @@ main{min-height:60vh}
 @media(max-width:640px){
   .reel-row{margin:0 -20px;padding-left:20px;padding-right:20px;scroll-padding-left:20px}
   .reel-tile{width:max(100px,calc((100vw - 44px) / 3.35))}
-  .rt-hed{font-size:13.5px}
+  .rt-hed{font-size:13.5px;-webkit-line-clamp:5}
   .rt-sec{font-size:10px;letter-spacing:.1em}
 }
 .rv-x:focus-visible,.rv-cat:focus-visible,.rv-zone:focus-visible{outline:2px solid #fff;outline-offset:2px}

@@ -4,27 +4,18 @@ import Kilode from "../../../layouts/Kilode.astro";
 import StoryCard from "../../../components/StoryCard.astro";
 import Ad from "../../../components/Ad.astro";
 import { bySection, catsIn, byCat, BYLINE, slugify } from "../../../lib/content.js";
-import { SECTIONS, SECTION_BY_ID } from "../../../lib/sections.js";
-
-export async function getStaticPaths() {
-  const paths = [];
-  for (const section of SECTIONS.map((x) => x.id)) {
-    const cats = await catsIn(section);
-    for (const c of cats) {
-      paths.push({ params: { section, cat: slugify(c) }, props: { catLabel: c } });
-    }
-  }
-  return paths;
-}
+import { SECTION_BY_ID } from "../../../lib/sections.js";
 
 const { section, cat } = Astro.params;
-const { catLabel } = Astro.props;
+if (!Object.hasOwn(SECTION_BY_ID, section)) return Astro.rewrite("/404");
+const cats = await catsIn(section);
+const catLabel = cats.find((c) => slugify(c) === cat);
+if (!catLabel) return Astro.rewrite("/404");
 const name = SECTION_BY_ID[section].name;
 const isChurch = SECTION_BY_ID[section].gold;
 const stories = await byCat(section, cat);
 const lead = stories[0];
 const rest = stories.slice(1);
-const cats = await catsIn(section);
 ---
 <Kilode title={`${catLabel} - ${name} - Kilode News`} description={`Every ${catLabel} story in ${name} on Kilode News.`} active={section}>
   <div class="wrap">
