@@ -74,11 +74,13 @@ img{max-width:100%;display:block}
 .ib{width:38px;height:38px;border:1px solid var(--line);background:var(--paper);border-radius:6px;display:grid;place-items:center;cursor:pointer;color:var(--ink)}
 .ib svg{width:18px;height:18px;fill:currentColor}
 @media(hover:hover){.ib:hover{background:var(--surface)}}
-.brand.bold{flex-direction:row;justify-content:center;align-items:center;gap:0;display:flex;padding:6px 0 16px}
-.brand.bold a{display:flex;align-items:center;text-decoration:none}
-.brand.bold .w{font-family:var(--sans);font-weight:800;font-size:clamp(38px,6.5vw,60px);letter-spacing:-.045em;color:var(--ink)}
-.brand.bold .q{font-family:var(--sans);font-weight:800;font-size:clamp(38px,6.5vw,60px);color:var(--accent);letter-spacing:-.04em}
-.brand.bold .tag{font-family:var(--sans);font-weight:700;font-size:13px;letter-spacing:.3em;color:var(--mute);align-self:center;margin:0 0 0 12px;text-transform:uppercase}
+.brand{display:flex;justify-content:center;align-items:center;padding:6px 0 18px}
+.brand a{display:block;line-height:0}
+.brand img{display:block;height:clamp(40px,7vw,64px);width:auto}
+.drawer-brand img{display:block;height:34px;width:auto}
+.foot-logo{display:inline-block;line-height:0}
+.foot-logo img{display:block;height:40px;width:auto}
+.about-logo{display:block;height:120px;width:auto;margin:0 0 28px}
 .nav{display:flex;justify-content:center;gap:6px;border-top:1px solid var(--line);border-bottom:1px solid var(--ink)}
 .nav a{font-family:var(--sans);font-weight:500;font-size:14px;letter-spacing:.02em;color:var(--soft);text-decoration:none;padding:14px 18px;position:relative}
 .nav a:hover{color:var(--ink)}
@@ -89,8 +91,6 @@ img{max-width:100%;display:block}
 /* ---- footer (always black) ---- */
 .foot{background:#141110;color:#EDE7DC;border-top:1px solid #141110;padding:56px 0 40px;margin-top:64px}
 .foot-grid{display:grid;grid-template-columns:2fr 1fr 1fr;gap:44px;padding-bottom:36px;border-bottom:1px solid rgba(255,255,255,.12)}
-.foot .w{font-family:var(--sans);font-weight:800;font-size:30px;letter-spacing:-.04em;color:#fff}
-.foot .q{color:var(--accent)}
 .foot .blurb{font-size:14.5px;line-height:1.62;color:#B3AA9C;max-width:40ch;margin:12px 0 18px}
 .foot h4{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#8C8374;margin-bottom:14px}
 .foot-col a{display:block;font-size:14.5px;color:#C6BDAF;text-decoration:none;padding:6px 0}
@@ -101,11 +101,29 @@ img{max-width:100%;display:block}
 .eyebrow{font-family:var(--mono);font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
 .eyebrow.g{color:var(--gold)}
 main{min-height:60vh}
-.ad{background:var(--surface);border:1px solid var(--line);border-radius:8px;display:grid;place-items:center;text-align:center;color:var(--mute)}
-.ad .ph{font-family:var(--mono);font-size:12px;letter-spacing:.08em}
+/* House ad: shown in every ad slot until AdSense is set up (Ad.astro). */
+.ad-house{position:relative;display:flex;align-items:center;gap:28px;padding:0 32px;border-radius:10px;overflow:hidden;text-decoration:none;color:#EDE7DC;
+  background:url(/placeholder-k-light.svg) right -36px center/auto 170% no-repeat,radial-gradient(120% 160% at 0% 0%,rgba(138,43,30,.55),transparent 55%),linear-gradient(100deg,#141110,#211A12);
+  box-shadow:inset 0 0 0 1px rgba(255,255,255,.06);transition:box-shadow .2s}
+.ad-house:hover{box-shadow:inset 0 0 0 1px rgba(212,169,58,.55)}
 .ad-leader{height:120px;margin:28px 0}
 .ad-inline{height:104px;margin:0}
-.ad-leader .ph::before{content:'ADVERTISEMENT';display:block;font-size:10px;letter-spacing:.2em;margin-bottom:8px;color:var(--mute)}
+.ad-tag{position:absolute;top:8px;right:12px;font-family:var(--mono);font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:rgba(237,231,220,.45)}
+.ad-logo{height:38px;width:auto;flex:0 0 auto}
+.ad-inline .ad-logo{height:32px}
+.ad-copy{display:flex;flex-direction:column;gap:3px;min-width:0;padding-left:28px;border-left:1px solid rgba(255,255,255,.14)}
+.ad-copy b{font-family:var(--sans);font-weight:800;font-size:20px;letter-spacing:-.01em;color:#fff}
+.ad-copy span{font-size:14.5px;line-height:1.4;color:#B3AA9C}
+.ad-cta{margin-left:auto;flex:0 0 auto;font-family:var(--sans);font-weight:700;font-size:14px;color:#141110;background:#D4A93A;padding:11px 18px;border-radius:999px;transition:transform .2s}
+.ad-house:hover .ad-cta{transform:translateX(3px)}
+@media(max-width:820px){.ad-copy span{display:none}.ad-house{gap:20px;padding:0 22px}.ad-copy{padding-left:20px}}
+@media(max-width:560px){
+  .ad-house{display:grid;grid-template-columns:1fr auto;align-content:center;column-gap:14px;row-gap:8px;padding:0 18px}
+  .ad-logo,.ad-inline .ad-logo{height:26px;grid-column:1;grid-row:1}
+  .ad-copy{grid-column:1;grid-row:2;padding-left:0;border-left:0}
+  .ad-copy b{font-size:16px}
+  .ad-cta{grid-column:2;grid-row:1 / 3;align-self:center;padding:10px 15px;font-size:13px}
+}
 
 /* ---- story cards / grid ---- */
 .section{padding:44px 0}
@@ -130,6 +148,17 @@ main{min-height:60vh}
 .p4{background:linear-gradient(135deg,#1E3A2A,#3E6E4E)}
 .p5{background:linear-gradient(135deg,#4A2038,#8E3E6E)}
 .p6{background:linear-gradient(135deg,#3A2A1E,#B08528)}
+
+/* Pictures load over a faint Kilode "K" with a soft shimmer. The picture is
+   the top layer, so it simply covers the K once it arrives; if it never
+   arrives, the K stays as a tidy placeholder. The script at the end of
+   src/layouts/Kilode.astro adds .is-loaded / .is-failed to stop the shimmer. */
+.cover{background:var(--img) center/var(--img-size,cover) no-repeat,url(/placeholder-k.svg) center/auto 38% no-repeat,linear-gradient(100deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%) 100% 0/250% 100% no-repeat,#EFE9DF}
+.cover:not(.is-loaded):not(.is-failed){animation:kl-shimmer 1.6s ease-in-out 15}
+@keyframes kl-shimmer{from{background-position:center,center,100% 0}to{background-position:center,center,0% 0}}
+.article .body figure img:not(.is-loaded){background:#EFE9DF url(/placeholder-k.svg) center/auto 30% no-repeat}
+.vframe{background:#0d0a07 url(/placeholder-k-light.svg) center/auto 26% no-repeat}
+@media(prefers-reduced-motion:reduce){.cover:not(.is-loaded):not(.is-failed){animation:none}}
 
 /* ---- feature hero ---- */
 .feature{display:grid;grid-template-columns:1.5fr 1fr;gap:40px;align-items:center;max-width:var(--wrap);margin:0 auto;padding:8px 28px 4px}
@@ -213,7 +242,6 @@ main{min-height:60vh}
   .rlist a{grid-template-columns:1fr}
   .wrap{padding:0 20px}
   .article{padding-left:20px;padding-right:20px}
-  .brand.bold .tag{display:none}
   .ticker .lbl{padding:0 12px;font-size:10px}
   .ticker-track a{font-size:12.5px;padding:0 20px}
 }
@@ -230,8 +258,6 @@ main{min-height:60vh}
 .drawer.open{transform:translateX(0);visibility:visible}
 .drawer-top{display:flex;justify-content:space-between;align-items:center;margin-bottom:24px}
 .drawer-brand{text-decoration:none;display:flex;align-items:center}
-.drawer .w{font-family:var(--sans);font-weight:800;font-size:34px;letter-spacing:-.045em;color:var(--ink)}
-.drawer .q{font-family:var(--sans);font-weight:800;font-size:34px;color:var(--accent)}
 .drawer nav a{display:block;font-family:var(--serif);font-weight:600;font-size:24px;padding:13px 0;border-bottom:1px solid var(--line);text-decoration:none;color:var(--ink)}
 
 /* ---- the Kilode answer ---- */
@@ -252,6 +278,9 @@ main{min-height:60vh}
 @media(hover:hover){.share a:hover{background:var(--ink);color:#fff;border-color:var(--ink)}}
 
 /* ---- footer social icons ---- */
+.foot-mail{display:inline-flex;align-items:center;gap:9px;margin:-6px 0 18px;font-family:var(--mono);font-size:13px;color:#E3DACB;word-break:break-word;transition:color .15s}
+.foot-mail svg{width:16px;height:16px;fill:#D4A93A;flex:none}
+@media(hover:hover){.foot-mail:hover{color:#fff}}
 .foot-social{display:flex;gap:10px}
 .foot-social a{width:36px;height:36px;border:1px solid rgba(255,255,255,.18);border-radius:50%;display:grid;place-items:center;color:#C6BDAF;transition:.15s}
 .foot-social a svg{width:16px;height:16px;fill:currentColor}
@@ -287,7 +316,7 @@ main{min-height:60vh}
 /* With a cover image: the picture sits under a dark wash, darkest where the
    text is, so white type stays readable on any photo. The section colour
    stays in the ring around the card and as a faint tint. */
-.reel-tile.has-img{background:linear-gradient(180deg,rgba(0,0,0,.55) 0%,rgba(0,0,0,.12) 30%,rgba(0,0,0,.35) 52%,rgba(0,0,0,.9) 100%),linear-gradient(0deg,color-mix(in srgb,var(--rc) 35%,transparent),color-mix(in srgb,var(--rc) 35%,transparent)),var(--img) center/cover no-repeat,var(--rc)}
+.reel-tile.has-img{background:linear-gradient(180deg,rgba(0,0,0,.55) 0%,rgba(0,0,0,.12) 30%,rgba(0,0,0,.35) 52%,rgba(0,0,0,.9) 100%),linear-gradient(0deg,color-mix(in srgb,var(--rc) 35%,transparent),color-mix(in srgb,var(--rc) 35%,transparent)),var(--img) center/cover no-repeat,url(/placeholder-k-light.svg) center 42%/auto 24% no-repeat,var(--rc)}
 .reel-tile.has-img .rt-hed,.reel-tile.has-img .rt-sec,.reel-tile.has-img .rt-more{text-shadow:0 1px 3px rgba(0,0,0,.6)}
 .rt-bars{display:flex;gap:3px}
 .rt-bars i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.55)}
@@ -300,7 +329,7 @@ main{min-height:60vh}
 .rv[hidden]{display:none!important}
 .rv-stage{display:flex;align-items:center;gap:18px}
 .rv-frame{--rc:#8A2B1E;position:relative;height:min(90vh,860px);aspect-ratio:10/16;max-width:96vw;border-radius:18px;overflow:hidden;color:#fff;display:flex;flex-direction:column;background:linear-gradient(165deg,rgba(255,255,255,.1),rgba(0,0,0,.42)),var(--rc);box-shadow:0 30px 80px rgba(0,0,0,.5);user-select:none;-webkit-user-select:none;touch-action:pan-y}
-.rv-frame.has-img{background:linear-gradient(180deg,rgba(0,0,0,.6) 0%,rgba(0,0,0,.15) 22%,rgba(0,0,0,.45) 45%,rgba(0,0,0,.92) 75%,rgba(0,0,0,.95) 100%),linear-gradient(0deg,color-mix(in srgb,var(--rc) 30%,transparent),color-mix(in srgb,var(--rc) 30%,transparent)),var(--img) center/cover no-repeat,var(--rc)}
+.rv-frame.has-img{background:linear-gradient(180deg,rgba(0,0,0,.6) 0%,rgba(0,0,0,.15) 22%,rgba(0,0,0,.45) 45%,rgba(0,0,0,.92) 75%,rgba(0,0,0,.95) 100%),linear-gradient(0deg,color-mix(in srgb,var(--rc) 30%,transparent),color-mix(in srgb,var(--rc) 30%,transparent)),var(--img) center/cover no-repeat,url(/placeholder-k-light.svg) center 38%/auto 18% no-repeat,var(--rc)}
 .rv-frame.has-img .rv-body{text-shadow:0 1px 4px rgba(0,0,0,.55)}
 .rv-frame.has-img .rv-what{background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .rv-bars{display:flex;gap:4px;padding:12px 14px 0}
@@ -357,7 +386,7 @@ main{min-height:60vh}
 /* ---- video ---- */
 /* The player: a thumbnail + play button until pressed, then the real player. */
 .vplayer{margin:26px 0}
-.vframe{position:relative;aspect-ratio:16/9;background:#0d0a07;border-radius:8px;overflow:hidden}
+.vframe{position:relative;aspect-ratio:16/9;border-radius:8px;overflow:hidden}
 .vplayer.vertical .vframe{aspect-ratio:9/16;max-width:min(380px,100%);margin:0 auto}
 .vframe iframe,.vframe video,.vplay{position:absolute;inset:0;width:100%;height:100%;border:0}
 .vframe video{object-fit:contain;background:#000}
@@ -370,6 +399,19 @@ main{min-height:60vh}
 .vplay:hover .vplay-btn{transform:scale(1.08)}
 .vplay:focus-visible{outline:3px solid var(--gold);outline-offset:-3px}
 .vplay-src{position:absolute;z-index:1;left:14px;bottom:12px;font-family:var(--mono);font-size:10.5px;letter-spacing:.14em;text-transform:uppercase;color:#fff;opacity:.92}
+/* Loading: the thumbnail stays, dimmed, with a spinning ring around the play
+   button, until the player behind it has loaded and fades in. */
+.vembed{opacity:0;transition:opacity .35s ease}
+.vembed.ready{opacity:1}
+.vplay.is-loading{cursor:progress}
+.vplay.is-loading img{filter:brightness(.6) saturate(.85);transform:none}
+.vplay.is-loading .vplay-btn{transform:none;background:rgba(20,14,9,.55);box-shadow:0 10px 30px rgba(0,0,0,.35)}
+.vplay.is-loading .vplay-btn svg{display:none}
+.vplay.is-loading .vplay-btn::before{content:"";position:absolute;inset:-6px;border-radius:50%;border:3px solid rgba(255,255,255,.22);border-top-color:var(--gold);animation:vspin .8s linear infinite}
+.vplay.is-loading .vplay-btn::after{content:"";width:22px;height:22px;background:url(/placeholder-k-light.svg) center/contain no-repeat;opacity:.9}
+.vplay.is-loading .vplay-src::after{content:" \00b7  Loading video\2026"}
+@keyframes vspin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.vplay.is-loading .vplay-btn::before{animation-duration:2.4s}.vembed{transition:none}}
 .vplayer figcaption{font-family:var(--mono);font-size:11px;color:var(--mute);margin-top:8px}
 @media (max-width:640px){.vplay-btn{width:60px;height:60px;margin:-30px 0 0 -30px}}
 @media (prefers-reduced-motion:reduce){.vplay img,.vplay-btn{transition:none}}

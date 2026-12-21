@@ -1,5 +1,6 @@
 ---
 import Kilode from "../layouts/Kilode.astro";
+import { CONTACT_EMAIL } from "../lib/forms.js";
 ---
 <Kilode title="Privacy policy - Kilode News" description="How Kilode News collects, uses, and protects your information.">
   <div class="wrap"><div class="page" style="max-width:720px">
@@ -8,7 +9,7 @@ import Kilode from "../layouts/Kilode.astro";
     <p class="lede">How Kilode News collects, uses and protects your information. Last updated 26 July 2026.</p>
     <div class="body" style="font-size:17px">
       <h2>Who we are</h2>
-      <p>Kilode News is a Nigerian news publication. This policy explains what we collect when you visit the site and how we use it. Questions reach us on <a href="/contact/">our contact page</a>.</p>
+      <p>Kilode News is a Nigerian news publication. This policy explains what we collect when you visit the site and how we use it. Questions reach us at <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> or on <a href="/contact/">our contact page</a>.</p>
       <h2>What we collect</h2>
       <p>When you read the site, our hosting and analytics providers may record standard technical information such as your device type, approximate location and the pages you visit. If you subscribe to our newsletter, we store the email address you give us. If you send a tip, we receive whatever you choose to include.</p>
       <h2>Advertising and cookies</h2>
@@ -16,7 +17,7 @@ import Kilode from "../layouts/Kilode.astro";
       <h2>How we use your information</h2>
       <p>To deliver and improve the site, to send our newsletter if you asked for it, to understand what readers find useful, and to show advertising. We do not sell your personal information.</p>
       <h2>Your choices</h2>
-      <p>You can unsubscribe from the newsletter at any time using the link in every email. You can clear or block cookies in your browser. You can ask us what we hold about you, or ask us to delete it, by writing to us.</p>
+      <p>You can unsubscribe from the newsletter at any time using the link in every email. You can clear or block cookies in your browser. You can ask us what we hold about you, or ask us to delete it, by writing to us at <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a>.</p>
       <h2>Children</h2>
       <p>The site is intended for a general audience and is not directed at children under 13.</p>
       <h2>Changes</h2>

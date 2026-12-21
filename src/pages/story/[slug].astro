@@ -2,7 +2,7 @@
 import Kilode from "../../layouts/Kilode.astro";
 import StoryCard from "../../components/StoryCard.astro";
 import { getAllStories, getStory, BYLINE, slugify } from "../../lib/content.js";
-import { storyBodyHtml, coverStyle, coverAttrs, imageUrl } from "../../lib/render.js";
+import { storyBodyHtml, coverStyle, coverAttrs, coverClass, imageUrl } from "../../lib/render.js";
 import { videoPlayerHtml } from "../../lib/video.js";
 import { IC } from "../../lib/icons.js";
 import { SECTION_BY_ID } from "../../lib/sections.js";
@@ -74,7 +74,7 @@ const readNext = all.filter((s) => (s.sections || [s.section]).includes(story.se
     </div>
 
     {videoHtml ? <Fragment set:html={videoHtml} /> : <figure>
-      <div class={`ph ${story.p || "p1"}`} style={coverStyle(story, 1400)} {...coverAttrs(story)}></div>
+      <div class={`ph ${story.p || "p1"}${coverClass(story)}`} style={coverStyle(story, 1400)} {...coverAttrs(story)}></div>
       <figcaption>{story.image ? (story.image.alt || story.image.title || "") : "Illustrative image"}</figcaption>
     </figure>}
     {videoLd && <script type="application/ld+json" is:inline set:html={videoLd} />}

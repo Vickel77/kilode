@@ -1,6 +1,6 @@
 ---
 import Kilode from "../layouts/Kilode.astro";
-import { WEB3FORMS_KEY, FORMS_READY } from "../lib/forms.js";
+import { WEB3FORMS_KEY, FORMS_READY, CONTACT_EMAIL } from "../lib/forms.js";
 ---
 <Kilode title="Contact - Kilode News" description="Reach the Kilode News desk.">
   <div class="wrap"><div class="page" style="max-width:720px">
@@ -33,12 +33,12 @@ import { WEB3FORMS_KEY, FORMS_READY } from "../lib/forms.js";
     </form>
 
     <div class="body" style="font-size:16px;margin-top:34px;border-top:1px solid var(--line);padding-top:24px">
-      <p><b>News desk:</b> desk@[your-domain] &middot; <b>Church desk:</b> church@[your-domain]</p>
+      <p><b>Email:</b> <a href={`mailto:${CONTACT_EMAIL}`}>{CONTACT_EMAIL}</a> (news, church desk, corrections and advertising)</p>
       <p>Got a story to share in confidence? Use the <a href="/tip/">confidential tip page</a>. To advertise, see <a href="/advertise/">advertise with Kilode</a>.</p>
     </div>
   </div></div>
 
-  <script is:inline define:vars={{ ready: FORMS_READY }}>
+  <script is:inline define:vars={{ ready: FORMS_READY, inbox: CONTACT_EMAIL }}>
     (function () {
       var form = document.getElementById("contactform");
       var note = document.getElementById("contactnote");
@@ -46,8 +46,15 @@ import { WEB3FORMS_KEY, FORMS_READY } from "../lib/forms.js";
       form.addEventListener("submit", function (e) {
         e.preventDefault();
         if (!ready) {
+          // no form service yet: hand the message to the reader's own email app
+          var name = form.name.value.trim();
+          var body = form.message.value.trim();
+          if (name) body += "\n\n" + name;
+          window.location.href = "mailto:" + inbox +
+            "?subject=" + encodeURIComponent("Message for Kilode News" + (name ? " from " + name : "")) +
+            "&body=" + encodeURIComponent(body);
           note.style.color = "var(--accent)";
-          note.textContent = "The contact form is not connected yet. Add your Web3Forms key in .env to switch it on. Until then, use the desk email above.";
+          note.textContent = "Your email app should open with the message ready to send to " + inbox + ". If it does not, email us there directly.";
           return;
         }
         var btn = form.querySelector("button[type=submit]");

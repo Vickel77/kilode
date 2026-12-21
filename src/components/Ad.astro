@@ -4,8 +4,8 @@
 // ----------------------------------------------------------------------------
 // One reusable ad placement. It does the right thing automatically:
 //
-//   - Before you set up AdSense: it shows a neat labelled placeholder well,
-//     exactly like the original site, so the layout looks complete.
+//   - Before you set up AdSense: it shows a Kilode house banner inviting
+//     advertisers, linking to the /advertise/ page.
 //   - After you set up AdSense: it shows a real Google ad in the same spot.
 //
 // TO TURN ON REAL ADS (once Google approves your site):
@@ -38,8 +38,8 @@ const slotId = SLOT_IDS[slot];
 // Show real ads only when both the client ID and this slot's ID are present.
 const showReal = Boolean(CLIENT && slotId);
 
-// Which visual class the placeholder well uses.
-const wellClass = slot === "leaderboard" ? "ad ad-leader" : "ad ad-inline";
+// The house banner is a little taller for the leaderboard than in-feed.
+const houseClass = `ad-house ${slot === "leaderboard" ? "ad-leader" : "ad-inline"}`;
 ---
 {showReal ? (
   <ins
@@ -52,5 +52,13 @@ const wellClass = slot === "leaderboard" ? "ad ad-leader" : "ad ad-inline";
   ></ins>
   <script is:inline>(adsbygoogle = window.adsbygoogle || []).push({});</script>
 ) : (
-  <div class={wellClass} style={style}><span class="ph">{label} &middot; {size}</span></div>
+  <a class={houseClass} style={style} href="/advertise/" aria-label="Advertise with Kilodé News">
+    <span class="ad-tag">Advertisement</span>
+    <img class="ad-logo" src="/logo-horizontal-light.svg" alt="" width="2876" height="652" loading="lazy" />
+    <span class="ad-copy">
+      <b>Advertise here</b>
+      <span>Put your brand in front of Kilodé readers across Nigeria and beyond.</span>
+    </span>
+    <span class="ad-cta">Get in touch <span aria-hidden="true">&rarr;</span></span>
+  </a>
 )}

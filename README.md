@@ -243,7 +243,8 @@ marked, none blocking you from going live:
 The tip and contact forms are built and working. To make them deliver to your
 inbox:
 
-1. Go to https://web3forms.com and enter the email you want messages sent to.
+1. Go to https://web3forms.com and enter **kilodenews247@gmail.com** (the
+   official Kilode address, set as `CONTACT_EMAIL` in `src/lib/forms.js`).
 2. They email you an access key.
 3. Put it in `.env`:
 
@@ -251,10 +252,10 @@ inbox:
    PUBLIC_WEB3FORMS_KEY=your-access-key-here
    ```
 
-4. Rebuild.
+4. Add the same variable in Vercel (Settings → Environment Variables) and redeploy.
 
-Until you do this, the forms show a polite "not connected yet" note instead of
-pretending to send. The access key is safe to be public: it only lets people
+Until you do this, pressing send opens the reader's own email app with the
+message already addressed to kilodenews247@gmail.com, so nothing is lost. The access key is safe to be public: it only lets people
 send you messages.
 
 ---

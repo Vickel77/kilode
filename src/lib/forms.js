@@ -20,5 +20,11 @@
 // anything), so this is safe.
 // ============================================================================
 
+// The official Kilode News address for tips, contact and advertising. It is
+// shown on the tip, contact and advertise pages and in the footer. Until a
+// Web3Forms key is set, the tip and contact forms open the reader's email app
+// with their message addressed here instead.
+export const CONTACT_EMAIL = "kilodenews247@gmail.com";
+
 export const WEB3FORMS_KEY = import.meta.env.PUBLIC_WEB3FORMS_KEY || "";
 export const FORMS_READY = Boolean(WEB3FORMS_KEY);

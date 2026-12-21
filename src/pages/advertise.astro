@@ -1,5 +1,6 @@
 ---
 import Kilode from "../layouts/Kilode.astro";
+import { CONTACT_EMAIL } from "../lib/forms.js";
 ---
 <Kilode title="Advertise with Kilode News" description="Reach a growing Nigerian news and church audience.">
   <div class="wrap"><div class="page" style="max-width:760px">
@@ -10,7 +11,7 @@ import Kilode from "../layouts/Kilode.astro";
       <h2>Ways to work with us</h2>
       <p>We offer standard display placements across the site, the leaderboard at the top of pages, the in-feed unit between stories, and the in-article unit within each story. We sell both through advertising networks and directly.</p>
       <h2>Get in touch</h2>
-      <p>To discuss a campaign, write to <b>ads@[your-domain]</b> with your goals and budget, and we will send our current rates and audience figures.</p>
+      <p>To discuss a campaign, write to <a href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("Advertising with Kilode News")}`}><b>{CONTACT_EMAIL}</b></a> with your goals and budget, and we will send our current rates and audience figures.</p>
     </div>
   </div></div>
 </Kilode>

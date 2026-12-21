@@ -159,7 +159,15 @@ function toImage(asset) {
 // Handles the things the default renderer drops: images embedded in the body,
 // links to other articles, and external links.
 // ---------------------------------------------------------------------------
-function richTextToHtml(doc, documentToHtmlString, slugByEntryId) {
+// Identifies a video regardless of how its link was written.
+function videoKey(v) {
+  return v.provider === "file" ? v.url : `${v.provider}:${v.id}`;
+}
+
+function richTextToHtml(doc, documentToHtmlString, slugByEntryId, leadVideo = null) {
+  // Each video is shown once per article; the lead video (the Video field)
+  // counts as already shown.
+  const shown = new Set(leadVideo ? [videoKey(leadVideo)] : []);
   const articleHref = (target) => {
     const slug = slugByEntryId.get(target?.sys?.id);
     return slug ? `/story/${slug}/` : null;
@@ -192,11 +200,47 @@ function richTextToHtml(doc, documentToHtmlString, slugByEntryId) {
     return null;
   };
 
+  // A paragraph that mentions a YouTube/Vimeo link among other words ("Watch
+  // the full clip on our channel: https://youtu.be/..."). The words stay, the
+  // bare address is taken out of the text, and the player follows it.
+  const mentionedVideo = (node) => {
+    let found = null;
+    const content = (node.content || []).map((n) => {
+      if (n.nodeType === "hyperlink") {
+        const v = parseVideoUrl(n.data?.uri);
+        if (v && !found) found = v;
+        return n;
+      }
+      if (n.nodeType !== "text") return n;
+      const value = n.value.replace(/https?:\/\/[^\s<>"]+/g, (url) => {
+        const v = parseVideoUrl(url.replace(/[.,;:!?)]+$/, ""));
+        if (!v) return url;
+        if (!found) found = v;
+        return "";
+      });
+      return value === n.value ? n : { ...n, value: value.replace(/\s*[:\-–—]\s*$/, "").replace(/\s{2,}/g, " ") };
+    });
+    return found ? { video: found, node: { ...node, content } } : null;
+  };
+
+  const player = (vid) => {
+    const key = videoKey(vid);
+    if (shown.has(key)) return "";
+    shown.add(key);
+    return videoPlayerHtml(vid);
+  };
+
   return documentToHtmlString(doc, {
     renderNode: {
       paragraph: (node, next) => {
         const vid = lonelyVideo(node);
-        return vid ? videoPlayerHtml(vid) : `<p>${next(node.content)}</p>`;
+        if (vid) return player(vid) || `<p>${next(node.content)}</p>`;
+        const mention = mentionedVideo(node);
+        if (mention) {
+          const html = player(mention.video);
+          if (html) return `<p>${next(mention.node.content)}</p>${html}`;
+        }
+        return `<p>${next(node.content)}</p>`;
       },
       "embedded-asset-block": (node) => assetHtml(node.data.target),
       "embedded-entry-block": (node) => {
@@ -300,7 +344,8 @@ async function loadFromContentful(entries) {
     const you = text(pick(f, "whatItMeansForYou", "answerYou"));
 
     const rawVideo = pick(f, "videoUrl", "youtubeUrl", "video");
-    if (rawVideo && !toVideo(rawVideo)) console.warn(`[content] "${hed}": could not understand video "${typeof rawVideo === "string" ? rawVideo : "asset"}"`);
+    const video = toVideo(rawVideo);
+    if (rawVideo && !video) console.warn(`[content] "${hed}": could not understand video "${typeof rawVideo === "string" ? rawVideo : "asset"}"`);
 
     stories.push({
       id: slugByEntryId.get(item.sys.id),
@@ -316,10 +361,10 @@ async function loadFromContentful(entries) {
       lead: Boolean(pick(f, "featured")),
       // The Kilode answer box shows only when all three lines are filled in.
       answer: what && why && you ? { what, why, you } : null,
-      bodyHtml: body?.nodeType === "document" ? richTextToHtml(body, documentToHtmlString, slugByEntryId) : "",
+      bodyHtml: body?.nodeType === "document" ? richTextToHtml(body, documentToHtmlString, slugByEntryId, video) : "",
       image: toImage(pick(f, "coverImage")),
       // Optional lead video: a YouTube/Vimeo link, or an uploaded video file.
-      video: toVideo(pick(f, "videoUrl", "youtubeUrl", "video")),
+      video,
       // Fallback gradient when there is no cover image (matches the samples).
       p: `p${(stories.length % 6) + 1}`,
     });

@@ -1,7 +1,7 @@
 ---
 import Kilode from "../layouts/Kilode.astro";
 import { IC } from "../lib/icons.js";
-import { WEB3FORMS_KEY, FORMS_READY } from "../lib/forms.js";
+import { WEB3FORMS_KEY, FORMS_READY, CONTACT_EMAIL } from "../lib/forms.js";
 ---
 <Kilode title="Got a story? - Kilode News" description="Send Kilode News a confidential news tip. You do not have to give your name.">
   <div class="wrap"><div class="page">
@@ -34,14 +34,14 @@ import { WEB3FORMS_KEY, FORMS_READY } from "../lib/forms.js";
           <input name="contact" type="text" placeholder="Email or phone, or leave blank to stay anonymous" style="width:100%;border:1px solid var(--line);border-radius:5px;background:var(--paper);font-family:var(--sans);font-size:15px;padding:12px 14px" />
         </div>
         <button type="submit" style="width:100%;background:var(--accent);color:#fff;border:none;border-radius:5px;font-family:var(--sans);font-weight:600;font-size:15px;padding:15px;cursor:pointer">Send tip securely</button>
-        <p id="tipnote" style="font-family:var(--mono);font-size:10.5px;color:var(--mute);margin-top:14px;line-height:1.6;text-align:center">Submissions are delivered to the newsroom by email. Do not include information that could put you in danger to obtain.</p>
+        <p id="tipnote" style="font-family:var(--mono);font-size:10.5px;color:var(--mute);margin-top:14px;line-height:1.6;text-align:center">Tips go to the newsroom at {CONTACT_EMAIL}. Do not include information that could put you in danger to obtain.</p>
       </form>
 
       <aside>
         <div style="border:1px solid var(--line);border-radius:6px;padding:20px;margin-bottom:16px">
           <div style="display:flex;align-items:center;gap:10px;font-family:var(--sans);font-weight:600;font-size:15px;margin-bottom:6px" set:html={`${IC.mail} Email the desk`}></div>
           <p style="font-size:13.5px;color:var(--soft);line-height:1.55;margin-bottom:4px">Prefer your own email? Write to us directly.</p>
-          <span style="font-family:var(--mono);font-size:12.5px;color:var(--accent);word-break:break-word">tips@[your-domain]</span>
+          <a href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("News tip for Kilode")}`} style="font-family:var(--mono);font-size:12.5px;color:var(--accent);word-break:break-word">{CONTACT_EMAIL}</a>
         </div>
         <div style="background:var(--surface);border-left:3px solid var(--accent);border-radius:0 5px 5px 0;padding:16px 18px;font-size:13.5px;line-height:1.6;color:var(--soft)">
           <b style="color:var(--ink)">Your privacy.</b> If you ask us to protect your identity, we will. We do not share a source's details with anyone outside the newsroom.
@@ -50,7 +50,7 @@ import { WEB3FORMS_KEY, FORMS_READY } from "../lib/forms.js";
     </div>
   </div></div>
 
-  <script is:inline define:vars={{ ready: FORMS_READY }}>
+  <script is:inline define:vars={{ ready: FORMS_READY, inbox: CONTACT_EMAIL }}>
     (function () {
       var form = document.getElementById("tipform");
       var note = document.getElementById("tipnote");
@@ -58,8 +58,16 @@ import { WEB3FORMS_KEY, FORMS_READY } from "../lib/forms.js";
       form.addEventListener("submit", function (e) {
         e.preventDefault();
         if (!ready) {
+          // no form service yet: hand the tip to the reader's own email app
+          var about = form.about.value.trim();
+          var body = form.message.value.trim();
+          var reach = form.contact.value.trim();
+          if (reach) body += "\n\nHow to reach me: " + reach;
+          window.location.href = "mailto:" + inbox +
+            "?subject=" + encodeURIComponent("News tip" + (about ? ": " + about : "")) +
+            "&body=" + encodeURIComponent(body);
           note.style.color = "var(--accent)";
-          note.textContent = "The tip line is not connected yet. Add your Web3Forms key in .env to switch it on. Until then, use the email above.";
+          note.textContent = "Your email app should open with the tip ready to send to " + inbox + ". If it does not, email us there directly.";
           return;
         }
         var btn = form.querySelector("button[type=submit]");

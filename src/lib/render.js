@@ -45,22 +45,29 @@ export function imageUrl(image, width = 1200) {
   return resizable ? `${image.url}?w=${width}&fm=webp&q=72` : image.url;
 }
 
-// Inline style that paints the cover image over the placeholder block, so the
-// existing layout (aspect ratio, rounded corners) is kept as-is.
-// With no cover image, a video story uses its YouTube thumbnail. Those come
-// letterboxed (4:3 with black bars), so they are zoomed just enough to hide
-// the bars in any of the site's 16:9, 16:10 and 3:2 boxes.
-export function coverStyle(story, width = 800) {
+// The picture for a cover block: the cover image, or for a video story with
+// no cover image, its YouTube thumbnail.
+function coverPicture(story, width) {
   const url = imageUrl(story?.image, width);
-  if (url) return `background-image:url('${url.replace(/'/g, "%27")}');background-size:cover;background-position:center`;
-  const thumb = story?.video?.thumb;
-  if (thumb) return `background-image:url('${thumb}');background-size:auto 135%;background-position:center`;
-  return undefined;
+  if (url) return { url, size: "cover" };
+  // YouTube thumbnails come letterboxed (4:3 with black bars), so they are
+  // zoomed just enough to hide the bars in the site's 16:9, 16:10 and 3:2 boxes.
+  if (story?.video?.thumb) return { url: story.video.thumb, size: "auto 135%" };
+  return null;
 }
 
-// Extra class for any cover block that belongs to a video story (play badge).
+// Inline style for a cover block. The picture is passed as --img and drawn by
+// the .cover class (public/kilode.css) on top of a faint Kilode "K", which
+// shows while the picture loads, or if it never does.
+export function coverStyle(story, width = 800) {
+  const pic = coverPicture(story, width);
+  if (!pic) return undefined;
+  return `--img:url('${pic.url.replace(/'/g, "%27")}');--img-size:${pic.size}`;
+}
+
+// Extra classes: "cover" when there is a picture, "has-video" (play badge).
 export function coverClass(story) {
-  return story?.video ? " has-video" : "";
+  return (coverPicture(story, 800) ? " cover" : "") + (story?.video ? " has-video" : "");
 }
 
 // Accessibility attributes for the image block.

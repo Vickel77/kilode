@@ -2,6 +2,7 @@
 import { IC } from "../lib/icons.js";
 import { getOrderedStories } from "../lib/content.js";
 import { SECTIONS } from "../lib/sections.js";
+import { CONTACT_EMAIL } from "../lib/forms.js";
 import { getRates, RATES_SOURCE } from "../lib/rates.js";
 
 // Props: title (browser tab), description, active (which nav item), section (for eyebrow colour)
@@ -36,6 +37,11 @@ function navClass(name) {
   <meta name="description" content={description} />
   <title>{title}</title>
   <meta name="theme-color" content="#211A12" />
+  <!-- Icons, made from public/logo-k.svg -->
+  <link rel="icon" href="/favicon.ico" sizes="32x32" />
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+  <link rel="manifest" href="/site.webmanifest" />
   <link rel="alternate" type="application/rss+xml" title="Kilode News" href="/feed.xml" />
   <link rel="sitemap" type="application/xml" href="/sitemap-index.xml" />
   {ADSENSE_CLIENT && (
@@ -82,9 +88,8 @@ function navClass(name) {
           <button class="ib burger" id="burger" aria-label="Open menu" aria-controls="drawer" aria-expanded="false" set:html={IC.menu}></button>
         </div>
       </div>
-      <div class="brand bold">
-        <a href="/"><span class="w">Kilode</span><span class="q">?</span></a>
-        <span class="tag">News</span>
+      <div class="brand">
+        <a href="/" aria-label="Kilodé News, front page"><img src="/logo-horizontal.svg" alt="Kilodé News" width="2876" height="652" /></a>
       </div>
     </div>
     <nav class="nav" aria-label="Sections">
@@ -97,7 +102,7 @@ function navClass(name) {
   <!-- MOBILE DRAWER: every section, one tap away on a phone -->
   <div class="drawer" id="drawer" aria-hidden="true">
     <div class="drawer-top">
-      <a href="/" class="drawer-brand"><span class="w">Kilode</span><span class="q">?</span></a>
+      <a href="/" class="drawer-brand" aria-label="Kilodé News, front page"><img src="/logo-horizontal.svg" alt="Kilodé News" width="2876" height="652" /></a>
       <button class="ib" id="drawerClose" aria-label="Close menu" set:html={IC.close}></button>
     </div>
     <nav aria-label="Menu">
@@ -117,8 +122,9 @@ function navClass(name) {
     <div class="wrap">
       <div class="foot-grid">
         <div class="foot-brand">
-          <span class="w">Kilode<span class="q">?</span></span>
+          <a href="/" class="foot-logo" aria-label="Kilodé News, front page"><img src="/logo-horizontal-light.svg" alt="Kilodé News" width="2876" height="652" loading="lazy" /></a>
           <p class="blurb">What is happening, and why it matters. Everyday news, world news and gospel news for Nigeria, in one place.</p>
+          <a class="foot-mail" href={`mailto:${CONTACT_EMAIL}`} set:html={`${IC.mail}<span>${CONTACT_EMAIL}</span>`}></a>
           <div class="foot-social">
             <a href="#" aria-label="WhatsApp" set:html={IC.wa}></a>
             <a href="#" aria-label="X" set:html={IC.x}></a>
@@ -146,19 +152,34 @@ function navClass(name) {
     </div>
   </footer>
 
-  <!-- video players: swap the thumbnail for the real player on first press -->
+  <!-- video players: on first press, load the real player behind the
+       thumbnail (which shows a spinner meanwhile) and fade it in once it has
+       loaded, so readers never stare at a blank box -->
   <script is:inline>
     document.addEventListener("click", function (e) {
       var b = e.target.closest && e.target.closest(".vplay");
-      if (!b) return;
+      if (!b || b.classList.contains("is-loading")) return;
+      b.classList.add("is-loading");
+      b.setAttribute("aria-busy", "true");
+      b.setAttribute("aria-label", "Loading video");
       var f = document.createElement("iframe");
-      f.src = b.getAttribute("data-embed");
+      f.className = "vembed";
       f.title = b.getAttribute("data-title") || "Video";
       f.allow = "accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share";
       f.allowFullscreen = true;
       f.referrerPolicy = "strict-origin-when-cross-origin";
-      b.replaceWith(f);
-      f.focus();
+      var shown = false;
+      function show() {
+        if (shown) return;
+        shown = true;
+        f.classList.add("ready");
+        setTimeout(function () { b.remove(); f.focus(); }, 350);
+      }
+      // A short pause after "load" lets YouTube draw its first frame.
+      f.addEventListener("load", function () { setTimeout(show, 250); });
+      setTimeout(show, 15000); // never leave the spinner up for good
+      f.src = b.getAttribute("data-embed");
+      b.parentNode.insertBefore(f, b);
     });
   </script>
 
@@ -213,6 +234,31 @@ function navClass(name) {
           clearTimeout(t); t = setTimeout(apply, 150);
         });
       }
+    })();
+  </script>
+  <!-- Picture placeholders: marks each cover picture as loaded (or failed),
+       which stops its shimmer. See ".cover" in public/kilode.css. -->
+  <script is:inline>
+    (function () {
+      function mark(el, ok) { el.classList.add(ok ? "is-loaded" : "is-failed"); }
+      function covers(root) {
+        root = root || document;
+        root.querySelectorAll(".cover:not(.is-loaded):not(.is-failed)").forEach(function (el) {
+          var m = /url\((['"]?)(.*?)\1\)/.exec(el.style.getPropertyValue("--img"));
+          if (!m) return mark(el, true);
+          var img = new Image();
+          img.onload = function () { mark(el, true); };
+          img.onerror = function () { mark(el, false); };
+          img.src = m[2];
+        });
+        root.querySelectorAll(".article .body figure img:not(.is-loaded)").forEach(function (img) {
+          if (img.complete && img.naturalWidth) return mark(img, true);
+          img.addEventListener("load", function () { mark(img, true); });
+          img.addEventListener("error", function () { mark(img, false); });
+        });
+      }
+      window.kilodeCovers = covers;
+      covers();
     })();
   </script>
 </body>

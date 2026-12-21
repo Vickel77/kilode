@@ -42,8 +42,9 @@ const secNames = Object.fromEntries(SECTIONS.map((x) => [x.id, x.name]));
         out.innerHTML = list.map(function (s) {
           var g = s.sec === "church" ? " g" : "";
           return '<a href="/story/' + s.id + '/"><div><span class="eyebrow' + g + '">' + esc(SEC[s.sec]) + " &middot; " + esc(s.cat) +
-            '</span><h3>' + esc(s.hed) + "</h3><p>" + esc(s.dek) + '</p></div><div class="ph ' + s.p + (s.video ? ' has-video' : '') + '"' + (s.img ? ' style="background-image:url(\'' + s.img + '\');background-size:cover;background-position:center"' : s.vthumb ? ' style="background-image:url(\'' + s.vthumb + '\');background-size:auto 135%;background-position:center"' : '') + '></div></a>';
+            '</span><h3>' + esc(s.hed) + "</h3><p>" + esc(s.dek) + '</p></div><div class="ph ' + s.p + (s.img || s.vthumb ? ' cover' : '') + (s.video ? ' has-video' : '') + '"' + (s.img ? ' style="--img:url(\'' + s.img + '\')"' : s.vthumb ? ' style="--img:url(\'' + s.vthumb + '\');--img-size:auto 135%"' : '') + '></div></a>';
         }).join("");
+        if (window.kilodeCovers) window.kilodeCovers(out);
       }
       function run() {
         var term = q.value.trim().toLowerCase();
