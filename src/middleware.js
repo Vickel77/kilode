@@ -16,11 +16,26 @@
 // is never cached.
 // ============================================================================
 import { defineMiddleware } from "astro:middleware";
+import { CONTENT_SOURCE, CONTENT_PROBLEM } from "./lib/content.js";
 
 const PAGE_CACHE = "public, max-age=0, s-maxage=60, stale-while-revalidate=3600";
 
 export const onRequest = defineMiddleware(async (context, next) => {
-  const response = await next();
+  let response;
+  try {
+    response = await next();
+  } catch (err) {
+    console.error(err);
+    return new Response("Internal server error", {
+      status: 500,
+      headers: { "Content-Type": "text/plain", "Cache-Control": "no-store", "X-Kilode-Content": contentNote() },
+    });
+  }
+  if (!context.url.pathname.startsWith("/admin")) {
+    try {
+      response.headers.set("X-Kilode-Content", contentNote());
+    } catch {}
+  }
   const { method } = context.request;
   if (
     (method === "GET" || method === "HEAD") &&
@@ -36,3 +51,11 @@ export const onRequest = defineMiddleware(async (context, next) => {
   }
   return response;
 });
+
+// Where the stories came from, and why the live ones failed if they did:
+// "contentful", or e.g. "backup; Contentful answered 401 AccessTokenInvalid".
+// Never contains a key.
+function contentNote() {
+  const note = [CONTENT_SOURCE, CONTENT_PROBLEM].filter(Boolean).join("; ");
+  return note.replace(/[^\x20-\x7e]/g, " ").slice(0, 300);
+}

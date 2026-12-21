@@ -37,6 +37,9 @@
 // ============================================================================
 
 import { getSecret } from "astro:env/server";
+import resolveResponse from "contentful-resolve-response";
+import BACKUP from "virtual:kilode-backup";
+import { fetchRawEntries } from "./contentful-api.js";
 import { SAMPLE_STORIES } from "./sample-data.js";
 import { SECTIONS, findSectionId } from "./sections.js";
 import { slugify } from "./slugify.js";
@@ -235,43 +238,34 @@ function richTextToHtml(doc, documentToHtmlString, slugByEntryId) {
 // ---------------------------------------------------------------------------
 // FETCHING FROM CONTENTFUL
 // ---------------------------------------------------------------------------
-async function fetchContentfulEntries() {
-  const contentful = await import("contentful");
+// Contentful's raw answer with links resolved: linked images and articles
+// become the objects themselves (as the official client does), and links to
+// anything missing or unpublished are dropped.
+function resolveEntries(raw) {
+  return resolveResponse(structuredClone(raw), { removeUnresolved: true });
+}
 
+async function fetchContentfulEntries() {
   // Preview API needs the preview token; the Delivery API needs the delivery
   // token. Pick whichever pair is actually available.
-  const usePreview = (WANT_PREVIEW && PREVIEW_TOKEN) || !DELIVERY_TOKEN;
-  const client = contentful.createClient({
+  const usePreview = Boolean((WANT_PREVIEW && PREVIEW_TOKEN) || !DELIVERY_TOKEN);
+  const raw = await fetchRawEntries({
     space: SPACE_ID,
     environment: ENVIRONMENT,
-    accessToken: usePreview ? PREVIEW_TOKEN : DELIVERY_TOKEN,
-    host: usePreview ? "preview.contentful.com" : "cdn.contentful.com",
+    token: usePreview ? PREVIEW_TOKEN : DELIVERY_TOKEN,
+    preview: usePreview,
+    contentType: CONTENT_TYPE,
   });
-
-  // Page through everything. 100 per page keeps responses (with linked
-  // images included) well under Contentful's response-size limit.
-  const items = [];
-  const PAGE = 100;
-  for (let skip = 0; ; skip += PAGE) {
-    const res = await client.withoutUnresolvableLinks.getEntries({
-      content_type: CONTENT_TYPE,
-      order: ["-fields.date", "-sys.createdAt"],
-      include: 2,
-      limit: PAGE,
-      skip,
-    });
-    items.push(...res.items);
-    if (skip + PAGE >= res.total) break;
-  }
+  const items = resolveEntries(raw);
   console.info(
     `[content] Contentful (${usePreview ? "preview, drafts included" : "published"}): ${items.length} ${CONTENT_TYPE} entries`
   );
   return items;
 }
 
-async function loadFromContentful() {
+async function loadFromContentful(entries) {
   const { documentToHtmlString } = await import("@contentful/rich-text-html-renderer");
-  const entries = await fetchContentfulEntries();
+  entries ??= await fetchContentfulEntries();
 
   // Pass 1: give every entry a unique slug, so rich-text links between
   // articles can be resolved in pass 2.
@@ -383,6 +377,10 @@ export function forgetStories() {
   _loadedAt = 0;
 }
 
+// Why the live stories could not be loaded, or "" when they could. Sent in
+// the X-Kilode-Content header (see src/middleware.js) to help diagnose.
+export let CONTENT_PROBLEM = "";
+
 async function doLoad() {
   if (!USING_CONTENTFUL) {
     CONTENT_SOURCE = "sample";
@@ -391,6 +389,7 @@ async function doLoad() {
 
   try {
     const stories = await loadFromContentful();
+    CONTENT_PROBLEM = "";
     if (stories.length) {
       CONTENT_SOURCE = "contentful";
       return stories;
@@ -401,9 +400,15 @@ async function doLoad() {
         ". Showing the sample stories until you add some."
     );
   } catch (err) {
-    // On the live site, fail loudly rather than show the samples by accident
-    // (e.g. a mistyped token on the host).
+    CONTENT_PROBLEM = err.message;
     if (!DEV) {
+      // On the live site, fall back to the copy saved during the build, so a
+      // Contentful problem never takes the site down. Never the samples.
+      if (BACKUP?.items?.length) {
+        console.error(`[content] Could not load stories from Contentful: ${err.message}. Showing the copy saved at build time (${BACKUP.savedAt}).`);
+        CONTENT_SOURCE = "backup";
+        return loadFromContentful(resolveEntries(BACKUP));
+      }
       throw new Error(`[content] Could not load stories from Contentful: ${err.message}`, { cause: err });
     }
     console.warn(`[content] Contentful request failed (${err.message}). Using sample stories in dev.`);
