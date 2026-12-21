@@ -16,7 +16,16 @@ export default defineConfig({
   // each page for a minute (see src/middleware.js) to keep the site fast.
   output: 'server',
   adapter: vercel({ maxDuration: 300 }),
-  vite: { plugins: [backupCopy()] },
+  vite: {
+    plugins: [backupCopy()],
+    ssr: {
+      // Bundle these into the site's own code. Contentful's rich-text packages
+      // ship modern-syntax files that are not labelled as such, and the
+      // Node.js on Vercel refuses to load them directly ("Cannot use import
+      // statement outside a module"), which broke every page.
+      noExternal: ['@contentful/rich-text-html-renderer', '@contentful/rich-text-types', 'contentful-resolve-response'],
+    },
+  },
 });
 
 // During a build, saves a copy of the published stories inside the deployment.

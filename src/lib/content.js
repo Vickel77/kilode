@@ -38,6 +38,7 @@
 
 import { getSecret } from "astro:env/server";
 import resolveResponse from "contentful-resolve-response";
+import { documentToHtmlString } from "@contentful/rich-text-html-renderer";
 import BACKUP from "virtual:kilode-backup";
 import { fetchRawEntries } from "./contentful-api.js";
 import { SAMPLE_STORIES } from "./sample-data.js";
@@ -264,7 +265,6 @@ async function fetchContentfulEntries() {
 }
 
 async function loadFromContentful(entries) {
-  const { documentToHtmlString } = await import("@contentful/rich-text-html-renderer");
   entries ??= await fetchContentfulEntries();
 
   // Pass 1: give every entry a unique slug, so rich-text links between
